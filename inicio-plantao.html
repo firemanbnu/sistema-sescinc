@@ -266,6 +266,66 @@
     $('estadoSalvo').textContent = 'Salvo anteriormente.';
   }
 
+  // ===== Equipagem preenchida com a escala do dia (Escala Diária) =====
+  const CHAVE_BOMBEIROS = 'sesc/bombeiros';
+  const VIATURA_DA_ESCALA = { 'CCI 02': 'FAÍSCA 02', 'CCI 03': 'FAÍSCA 03', 'CRS': 'CRS' };
+  const pedidosBanco = {};
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.tipo !== 'sesc-db-resp') return;
+    const p = pedidosBanco[d.id];
+    if (!p) return;
+    delete pedidosBanco[d.id];
+    d.ok ? p.res(d.valor ?? null) : p.res(null);
+  });
+  // Lê do banco pelo hub quando a tela está no quadro; fora dele, usa a cópia do navegador
+  function lerDoBanco(path, chaveLocal) {
+    if (window.parent === window) {
+      try { return Promise.resolve(JSON.parse(localStorage.getItem(chaveLocal))); } catch (e) { return Promise.resolve(null); }
+    }
+    return new Promise(res => {
+      const id = Math.random().toString(36).slice(2);
+      pedidosBanco[id] = { res };
+      window.parent.postMessage({ tipo: 'sesc-db', id, op: 'get', path }, '*');
+      setTimeout(() => { if (pedidosBanco[id]) { delete pedidosBanco[id]; res(null); } }, 5000);
+    });
+  }
+
+  // Preenche a equipagem com a escala da data e equipe escolhidas (sem escala, deixa como está)
+  async function preencheEscalaDoDia() {
+    const data = $('data').value, equipe = $('equipe').value;
+    if (!data || !equipe) return;
+    const [lista, reg] = await Promise.all([
+      lerDoBanco(CHAVE_BOMBEIROS, 'sesc-bombeiros'),
+      lerDoBanco(`sesc/escala-dia/${data}_${equipe}`, `sesc-reg-sesc-escala-dia-${data}_${equipe}`)
+    ]);
+    if (Array.isArray(lista)) bombeirosCadastro = lista;
+    if (!reg || !Array.isArray(reg.guarnicoes)) return;
+    // Os nomes de guerra do cadastro entram nas opções de equipagem
+    const nomes = [...new Set(bombeirosCadastro.map(p => p.nomeGuerra).filter(Boolean))];
+    document.querySelectorAll('.equipagem select').forEach(sel => {
+      nomes.forEach(n => { if (!Array.from(sel.options).some(o => o.text === n)) sel.add(new Option(n, n)); });
+    });
+    document.querySelectorAll('.viatura').forEach(card => {
+      const nome = card.querySelector('h3').textContent.replace('🚒', '').trim();
+      const origem = Object.keys(VIATURA_DA_ESCALA).find(k => VIATURA_DA_ESCALA[k] === nome);
+      const guarnicao = origem && reg.guarnicoes.find(g => g.viatura === origem);
+      const selects = [...card.querySelectorAll('.equipagem select')];
+      selects.forEach(s => s.value = '');
+      if (!guarnicao) return;
+      guarnicao.integrantes.forEach(it => {
+        const p = bombeirosCadastro.find(x => x.id == it.pessoaId);
+        const sel = selects.find(s => s.dataset.f === it.funcao && !s.value);
+        if (p && sel) sel.value = p.nomeGuerra;
+      });
+    });
+  }
+  let bombeirosCadastro = [];
+  async function aoMudarDataOuEquipe() {
+    carregar();
+    await preencheEscalaDoDia();
+  }
+
   // Inicialização
   const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('data').value = hoje;
@@ -278,9 +338,9 @@
   $('buscar').addEventListener('click', () => { $('statusMsg').textContent = 'Equipagem, férias, extras e trocas atualizadas pela escala.'; });
   $('salvar').addEventListener('click', salvar);
   $('copiar').addEventListener('click', copiar);
-  $('data').addEventListener('change', carregar);
-  $('equipe').addEventListener('change', carregar);
-  carregar();
+  $('data').addEventListener('change', aoMudarDataOuEquipe);
+  $('equipe').addEventListener('change', aoMudarDataOuEquipe);
+  aoMudarDataOuEquipe();
 </script>
 </body>
 </html>

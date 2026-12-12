@@ -811,7 +811,6 @@
     };
     gravarRegistro('sesc/escala-dia/' + registro.dataPlantao + '_' + registro.equipe, registro);
     mostraStatus(st, 'ok', 'Escala validada e salva para o dia.');
-    st.innerHTML += '<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
   });
 
   $('#cancelar').addEventListener('click', () => {

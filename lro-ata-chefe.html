@@ -434,6 +434,10 @@ const PESSOAS = [
     if (!eq || !inicio) return;
     const escala = (await lerRegistro('sesc/escala-dia/' + inicio + '_' + eq)) || (await escalaCalculada(eq, inicio));
     const ptr = await lerRegistro('sesc/ptrba/' + inicio + '_' + eq);
+    // APOC vem do Início de plantão da mesma data (data início) e equipe
+    const chaveIp = 'sesc/inicio-plantao/' + inicio + '_' + eq;
+    const ip = await lerDocLro(chaveIp, chaveIp);
+    if (ip && ip.apoc) document.getElementById('comunicacao').value = ip.apoc;
     const aviso = document.getElementById('msg');
     if (!escala && !ptr) {
       aviso.className = 'erro';
@@ -451,10 +455,13 @@ const PESSOAS = [
       if (escala.turno === 'Noturno') document.getElementById('fim').value = somaDia(inicio, 1);
       else document.getElementById('fim').value = inicio;
     }
-    if (ptr && ptr.instrucoes) {
+    // Instruções: assuntos do Início de plantão da mesma data e equipe; sem eles, as do PTR-BA
+    const assuntosIp = ip && Array.isArray(ip.assuntos) ? ip.assuntos.filter(Boolean) : [];
+    const instrucoes = assuntosIp.length ? assuntosIp.map(a => ({ horaInicio: '', assunto: a })) : (ptr && ptr.instrucoes);
+    if (instrucoes) {
       const lista = document.getElementById('lista-instrucoes');
       lista.innerHTML = '';
-      ptr.instrucoes.forEach(ins => {
+      instrucoes.forEach(ins => {
         adicionar('instrucoes');
         const linha = lista.lastElementChild;
         const m = /^(\d+)\.\s*(.*)$/.exec(ins.assunto || '');
