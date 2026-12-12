@@ -191,7 +191,8 @@
       descricao: $('#descricao').value.trim()
     };
     status.className = 'ok';
-    status.textContent = 'Ocorrência validada. Campos salvos no banco.';
+    SESC.registrar('lro-ocorrencia');
+    status.textContent = 'Ocorrência salva.';
   });
 
   $('#cancelar').addEventListener('click', () => {

@@ -145,7 +145,7 @@
       <tbody id="corpo"></tbody>
     </table>
   </div>
-  <p class="contagem" style="margin:10px 0 0">Clique em um bombeiro para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+  <p class="contagem" style="margin:10px 0 0">Clique em um bombeiro para editar ou excluir. As alterações são salvas no banco.</p>
 </section>
 
 <section id="aba-cadastro" class="oculto">
@@ -363,7 +363,7 @@
     await pedirBanco('set', CHAVE_BOMBEIROS, bombeiros);
   }
 
-  // Dados dos bombeiros já cadastrados (vindos do vídeo do sistema atual). Editar altera apenas nesta sessão.
+  // Dados dos bombeiros já cadastrados (vindos do vídeo do sistema atual). Editar altera apenas.
   let bombeiros = [
     { id: 1, matricula: 'MMS 3847', nome: 'Adailton Araújo de Jesus', nomeGuerra: 'Adailton', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
     { id: 2, matricula: 'MMS 1306', nome: 'Alan Vieira', nomeGuerra: 'Vieira', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Alfa' },

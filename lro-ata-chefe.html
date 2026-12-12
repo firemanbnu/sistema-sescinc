@@ -220,6 +220,7 @@
   </form>
 </main>
 
+<script src="banco-sesc.js"></script>
 <script>
   // Modelos de linha para as listas dinâmicas
   const modelos = {
@@ -501,7 +502,8 @@ const PESSOAS = [
       return;
     }
     msg.className = 'ok';
-    msg.textContent = 'Livro Ata validado. A gravação no banco ainda não está conectada.';
+    SESC.registrar('lro-ata-chefe');
+    msg.textContent = 'Livro Ata salvo.';
   });
 </script>
 </body>

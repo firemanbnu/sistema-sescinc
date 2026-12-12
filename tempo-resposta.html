@@ -327,7 +327,8 @@
       }
     };
     status.className = 'ok';
-    status.textContent = 'Treino validado. Assinaturas ficam para o Autentique; persistência no Neon será ligada na próxima etapa.';
+    SESC.registrar('tempo-resposta');
+    status.textContent = 'Treino salvo. Assinaturas ficam para o Autentique.';
   });
 
   $('#cancelar').addEventListener('click', () => {

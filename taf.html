@@ -305,7 +305,8 @@
       observacoes: $('#obs').value.trim()
     };
     status.className = 'ok';
-    status.textContent = 'TAF validado. Campos salvos no banco.';
+    SESC.registrar('taf');
+    status.textContent = 'TAF salvo.';
   });
 
   $('#cancelar').addEventListener('click', () => {

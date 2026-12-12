@@ -340,7 +340,8 @@
       observacao: $('#obs').value.trim()
     };
     status.className = 'ok';
-    status.textContent = 'TP/EPR validado. Campos salvos no banco.';
+    SESC.registrar('tp-epr');
+    status.textContent = 'TP/EPR salvo.';
   });
 
   $('#cancelar').addEventListener('click', () => {

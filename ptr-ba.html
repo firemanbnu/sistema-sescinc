@@ -524,7 +524,7 @@
     };
     gravarRegistro('sesc/ptrba/' + registro.data + '_' + registro.equipe, registro);
     status.className = 'ok';
-    status.innerHTML = 'PTR-BA validado. Assinaturas ficam para o Autentique; persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+    status.textContent = 'PTR-BA salvo. Assinaturas ficam para o Autentique.';
   });
 
   $('#cancelar').addEventListener('click', () => {

@@ -54,5 +54,22 @@
     document.addEventListener('input', salvar);
     document.addEventListener('change', salvar);
   }
-  window.SESC = { ler, gravar, formulario };
+  // Registro de envio: cada envio vira um item da lista sesc/registros/<slug>
+  function registrar(slug) {
+    const chave = 'sesc/registros/' + slug;
+    const local = 'sesc-registros-' + slug;
+    const campos = {};
+    document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+      if (['file', 'password', 'button', 'submit', 'reset', 'image'].includes(el.type)) return;
+      campos[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    return ler(chave, local).then(lista => {
+      const base = Array.isArray(lista) ? lista : [];
+      const novo = { id: Date.now(), criadoEm: new Date().toISOString(), campos };
+      const nova = [...base, novo];
+      gravar(chave, nova, local);
+      return nova.length;
+    });
+  }
+  window.SESC = { ler, gravar, formulario, registrar };
 })();

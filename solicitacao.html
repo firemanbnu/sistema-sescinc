@@ -169,7 +169,8 @@
       descricao: $('#descricao').value.trim()
     };
     status.className = 'ok';
-    status.textContent = 'Solicitação validada. Campos salvos no banco.';
+    SESC.registrar('solicitacao');
+    status.textContent = 'Solicitação salva.';
   });
 
   $('#cancelar').addEventListener('click', () => {

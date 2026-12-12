@@ -241,7 +241,8 @@
       observacoes: $('#obs').value.trim()
     };
     status.className = 'ok';
-    status.textContent = 'Ordem de serviço validada. Campos salvos no banco.';
+    SESC.registrar('ordem-servico');
+    status.textContent = 'Ordem de serviço salva.';
   });
 
   $('#cancelar').addEventListener('click', () => {

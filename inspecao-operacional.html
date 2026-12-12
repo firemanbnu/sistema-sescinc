@@ -166,7 +166,8 @@
       descricao: $('#descricao').value.trim()
     };
     status.className = 'ok';
-    status.textContent = 'Inspeção validada. Campos salvos no banco.';
+    SESC.registrar('inspecao-operacional');
+    status.textContent = 'Inspeção salva.';
   });
 
   $('#cancelar').addEventListener('click', () => {

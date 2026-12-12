@@ -313,7 +313,8 @@
       }
     };
     status.className = 'ok';
-    status.textContent = 'Exercício validado. Assinaturas ficam para o Autentique; persistência no Neon será ligada na próxima etapa.';
+    SESC.registrar('exercicio-posicionamento');
+    status.textContent = 'Exercício salvo. Assinaturas ficam para o Autentique.';
   });
 
   $('#cancelar').addEventListener('click', () => {
