@@ -43,7 +43,7 @@
       <div class="grade">
         <div><label for="fBombeiro">Bombeiro</label><select id="fBombeiro"><option value="">Selecione</option></select></div>
         <div><label for="fInicio">Data inicial</label><input id="fInicio" type="date"></div>
-        <div><label for="fFim">Data final</label><input id="fFim" type="date"></div>
+        <div><label for="fFim">Data final (30 dias)</label><input id="fFim" type="date" readonly></div>
         <div><label for="fObs">Observação</label><input id="fObs"></div>
       </div>
       <button type="button" class="primario" id="btn-cadastrar-ferias">Cadastrar férias</button>
@@ -169,7 +169,6 @@
     const obs = document.getElementById('fObs').value.trim();
     if (!sel.value) return erro('Selecione o bombeiro.');
     if (!ini || !fim) return erro('Informe a data inicial e a data final.');
-    if (fim < ini) return erro('A data final não pode ser antes da inicial.');
     if (feriasSalvas.some(f => f.bombeiroId === sel.value && f.inicio <= fim && f.fim >= ini)) {
       return erro('Já existe férias cadastradas para este bombeiro nesse período.');
     }
@@ -186,12 +185,21 @@
       return erro('Não foi possível gravar no banco. Tente de novo.');
     }
     st.className = 'ok';
-    st.textContent = `Férias de ${nome} cadastradas: ${dataBR(ini)} a ${dataBR(fim)}.`;
+    st.textContent = `Férias de ${nome} cadastradas: ${dataBR(ini)} a ${dataBR(fim)} (30 dias).`;
     sel.value = '';
     document.getElementById('fInicio').value = '';
     document.getElementById('fFim').value = '';
     document.getElementById('fObs').value = '';
     desenharFerias();
+  });
+  // Período de gozo: 30 dias a contar do início (o dia inicial é o dia 1)
+  const somaDias = (iso, n) => {
+    const [a, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
+  };
+  document.getElementById('fInicio').addEventListener('input', e => {
+    const ini = e.target.value;
+    document.getElementById('fFim').value = ini ? somaDias(ini, 29) : '';
   });
   lerFerias().then(l => { feriasSalvas = l; desenharFerias(); }).catch(() => desenharFerias());
 
