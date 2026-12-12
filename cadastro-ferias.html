@@ -46,8 +46,10 @@
         <div><label for="fFim">Data final</label><input id="fFim" type="date"></div>
         <div><label for="fObs">Observação</label><input id="fObs"></div>
       </div>
-      <button type="button" class="primario">Cadastrar férias</button>
+      <button type="button" class="primario" id="btn-cadastrar-ferias">Cadastrar férias</button>
+      <div id="status-ferias" style="margin-top:12px"></div>
     </div>
+    <div class="bloco" id="lista-ferias"></div>
   </section>
 
   <section class="aba-conteudo" id="bombeiros"><div class="bloco vazio" id="lista-bombeiros">Carregando bombeiros...</div></section>
@@ -100,6 +102,8 @@
     ordenados.forEach(b => {
       const o = document.createElement('option');
       o.value = b.id;
+      o.dataset.nome = b.nome;
+      o.dataset.equipe = b.equipe;
       o.textContent = `${b.nome} (${b.equipe})`;
       sel.appendChild(o);
     });
@@ -116,6 +120,80 @@
   }).catch(() => {
     document.getElementById('lista-bombeiros').textContent = 'Não foi possível carregar os bombeiros.';
   });
+
+  // Férias cadastradas (chave sesc/ferias). Fora do quadro, usa o navegador como reserva.
+  const CHAVE_FERIAS = 'sesc/ferias';
+  let feriasSalvas = [];
+  async function lerFerias() {
+    if (window.parent === window) {
+      try { return JSON.parse(localStorage.getItem('sesc-ferias')) || []; } catch (e) { return []; }
+    }
+    const r = await pedirBanco('get', CHAVE_FERIAS);
+    return Array.isArray(r.valor) ? r.valor : [];
+  }
+  async function gravarFerias() {
+    if (window.parent === window) {
+      try { localStorage.setItem('sesc-ferias', JSON.stringify(feriasSalvas)); } catch (e) {}
+      return;
+    }
+    await pedirBanco('set', CHAVE_FERIAS, feriasSalvas);
+  }
+  const dataBR = s => { const [a, m, d] = s.split('-'); return `${d}/${m}/${a}`; };
+  function desenharFerias() {
+    const box = document.getElementById('lista-ferias');
+    box.textContent = '';
+    const titulo = document.createElement('div');
+    titulo.style.cssText = 'font-weight:600;margin-bottom:8px';
+    titulo.textContent = `Férias cadastradas (${feriasSalvas.length})`;
+    box.appendChild(titulo);
+    if (!feriasSalvas.length) {
+      const vazio = document.createElement('div');
+      vazio.className = 'vazio';
+      vazio.textContent = 'Nenhuma férias cadastrada.';
+      box.appendChild(vazio);
+      return;
+    }
+    feriasSalvas.slice().sort((a, b) => a.inicio.localeCompare(b.inicio)).forEach(f => {
+      const linha = document.createElement('div');
+      linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
+      linha.textContent = `${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${f.obs ? ' · ' + f.obs : ''}`;
+      box.appendChild(linha);
+    });
+  }
+  document.getElementById('btn-cadastrar-ferias').addEventListener('click', async () => {
+    const st = document.getElementById('status-ferias');
+    const erro = msg => { st.className = 'erro'; st.textContent = msg; };
+    const sel = document.getElementById('fBombeiro');
+    const ini = document.getElementById('fInicio').value;
+    const fim = document.getElementById('fFim').value;
+    const obs = document.getElementById('fObs').value.trim();
+    if (!sel.value) return erro('Selecione o bombeiro.');
+    if (!ini || !fim) return erro('Informe a data inicial e a data final.');
+    if (fim < ini) return erro('A data final não pode ser antes da inicial.');
+    if (feriasSalvas.some(f => f.bombeiroId === sel.value && f.inicio <= fim && f.fim >= ini)) {
+      return erro('Já existe férias cadastradas para este bombeiro nesse período.');
+    }
+    const nome = sel.options[sel.selectedIndex].dataset.nome;
+    const equipe = sel.options[sel.selectedIndex].dataset.equipe;
+    feriasSalvas.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      bombeiroId: sel.value, nome, equipe, inicio: ini, fim, obs, cadastradoEm: new Date().toISOString()
+    });
+    try {
+      await gravarFerias();
+    } catch (e) {
+      feriasSalvas.pop();
+      return erro('Não foi possível gravar no banco. Tente de novo.');
+    }
+    st.className = 'ok';
+    st.textContent = `Férias de ${nome} cadastradas: ${dataBR(ini)} a ${dataBR(fim)}.`;
+    sel.value = '';
+    document.getElementById('fInicio').value = '';
+    document.getElementById('fFim').value = '';
+    document.getElementById('fObs').value = '';
+    desenharFerias();
+  });
+  lerFerias().then(l => { feriasSalvas = l; desenharFerias(); }).catch(() => desenharFerias());
 
   document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
