@@ -94,7 +94,7 @@
       <tbody id="corpo"></tbody>
     </table>
   </div>
-  <p class="contagem" style="margin:10px 0 0">Clique em uma viatura para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+  <p class="contagem" style="margin:10px 0 0">Clique em uma viatura para editar ou excluir. As alterações são salvas no banco.</p>
 </section>
 
 <section id="aba-cadastro" class="oculto">
@@ -221,6 +221,7 @@
 </section>
 </main>
 
+<script src="banco-sesc.js"></script>
 <script>
   const $ = (s) => document.querySelector(s);
   const form = $('#form');
@@ -230,6 +231,17 @@
   let registros = [];
   let editandoId = null;
   let proximoId = 1;
+
+  // Banco: lista em sesc/cadastro/viatura (cópia local fora do quadro)
+  const CHAVE_CAD = 'sesc/cadastro/viatura';
+  const LOCAL_CAD = 'sesc-cadastro-viatura';
+  function gravarCadastro() { SESC.gravar(CHAVE_CAD, registros, LOCAL_CAD); }
+  SESC.ler(CHAVE_CAD, LOCAL_CAD).then(v => {
+    if (!Array.isArray(v)) return;
+    registros = v;
+    proximoId = registros.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
+    desenharLista();
+  });
 
   function valida() {
     const el = $('#prefixo');
@@ -355,9 +367,9 @@
     const dados = coletar();
     if (edicao) registros = registros.map(r => r.id === editandoId ? { ...r, ...dados } : r);
     else registros.push({ id: proximoId++, ...dados });
+    gravarCadastro();
     status.className = 'ok';
-    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Viatura validada nesta sessão.') +
-      ' A gravação no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(dados, null, 2) + '</pre>';
+    status.textContent = edicao ? 'Alteração salva.' : 'Viatura salvo.';
     desenharLista();
   });
 
@@ -365,8 +377,9 @@
   $('#excluir').addEventListener('click', () => {
     const r = registros.find(x => x.id === editandoId);
     if (!r) return;
-    if (!confirm(`Excluir a viatura ${r.prefixo} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    if (!confirm(`Excluir a viatura ${r.prefixo} da lista? Esta ação não pode ser desfeita.`)) return;
     registros = registros.filter(x => x.id !== editandoId);
+    gravarCadastro();
     modoEdicao(null);
     mostrarAba('lista');
   });

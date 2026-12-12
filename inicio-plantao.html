@@ -155,6 +155,7 @@
   </div>
 </main>
 
+<script src="banco-sesc.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const ESTADOS = ['OK', 'COM ALTERAÇÃO'];
@@ -204,10 +205,18 @@
     ligaEstados($('viaturas'));
   }
 
-  function montaNomes() {
-    const lista = APOC;
-    ['apoc', 'spo', 'fiscal1', 'fiscal2'].forEach(id => $(id).innerHTML = opcoes(lista));
+  // APOC do cadastro (sesc/cadastro/apoc); sem cadastro, usa a lista inicial
+  function montaNomes(lista = APOC) {
+    ['apoc', 'spo', 'fiscal1', 'fiscal2'].forEach(id => {
+      const sel = $(id); const atual = sel.value;
+      sel.innerHTML = opcoes(lista);
+      if (atual) { sel.add(new Option(atual, atual)); sel.value = atual; }
+    });
   }
+  SESC.ler('sesc/cadastro/apoc', 'sesc-cadastro-apoc').then(v => {
+    if (!Array.isArray(v) || !v.length) return;
+    montaNomes([...new Set(v.map(a => a.nomeGuerra || a.nome).filter(Boolean))]);
+  });
 
   function montaEfetivo() {
     const abas = ['Férias', 'Trocas', 'Extras', 'PTR-BA'];

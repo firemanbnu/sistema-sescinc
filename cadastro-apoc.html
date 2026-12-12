@@ -116,7 +116,7 @@
       <tbody id="corpo"></tbody>
     </table>
   </div>
-  <p class="contagem" style="margin:10px 0 0">Clique em um APOC para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+  <p class="contagem" style="margin:10px 0 0">Clique em um APOC para editar ou excluir. As alterações são salvas no banco.</p>
 </section>
 
 <section id="aba-cadastro" class="oculto">
@@ -159,6 +159,7 @@
 </section>
 </main>
 
+<script src="banco-sesc.js"></script>
 <script>
   const $ = (s) => document.querySelector(s);
   const form = $('#form');
@@ -167,6 +168,17 @@
   let apocs = [];
   let editandoId = null;
   let proximoId = 1;
+
+  // Banco: lista em sesc/cadastro/apoc (cópia local fora do quadro)
+  const CHAVE_CAD = 'sesc/cadastro/apoc';
+  const LOCAL_CAD = 'sesc-cadastro-apoc';
+  function gravarCadastro() { SESC.gravar(CHAVE_CAD, apocs, LOCAL_CAD); }
+  SESC.ler(CHAVE_CAD, LOCAL_CAD).then(v => {
+    if (!Array.isArray(v)) return;
+    apocs = v;
+    proximoId = apocs.reduce((m, r) => Math.max(m, r.id || 0), 0) + 1;
+    desenharLista();
+  });
 
   function valida() {
     let ok = true;
@@ -268,10 +280,9 @@
     } else {
       apocs.push({ id: proximoId++, ...dadosApoc });
     }
-    const registro = { funcao: 'APOC', equipe: 'ASUR', ...dadosApoc };
+    gravarCadastro();
     status.className = 'ok';
-    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Cadastro validado nesta sessão.') +
-      ' A gravação no banco será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+    status.textContent = edicao ? 'Alteração salva.' : 'APOC salvo.';
     desenharLista();
   });
 
@@ -279,8 +290,9 @@
   $('#excluir').addEventListener('click', () => {
     const a = apocs.find(x => x.id === editandoId);
     if (!a) return;
-    if (!confirm(`Excluir ${a.nome} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    if (!confirm(`Excluir ${a.nome} da lista? Esta ação não pode ser desfeita.`)) return;
     apocs = apocs.filter(x => x.id !== editandoId);
+    gravarCadastro();
     modoEdicao(null);
     mostrarAba('lista');
     $('#status').className = 'ok';

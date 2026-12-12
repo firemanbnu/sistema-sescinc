@@ -66,18 +66,17 @@
   <div class="aviso" id="aviso"></div>
 </main>
 
+<script src="banco-sesc.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const ROTULO = { rascunho: 'Rascunho', aguardando: 'Aguardando', assinado: 'Assinado' };
   const CHAVE = 'sesc/gerar-lro/lista';
 
-  // Lista guardada neste navegador. Cada LRO: { id, equipe, data, criadoPor, criadoEm, status }
-  function carregar() {
-    try { return JSON.parse(localStorage.getItem(CHAVE)) || []; } catch (e) { return []; }
-  }
-  function gravar(lista) {
-    try { localStorage.setItem(CHAVE, JSON.stringify(lista)); } catch (e) {}
-  }
+  // Lista no banco (sesc/gerar-lro/lista); cópia local fora do quadro. Cada LRO: { id, equipe, data, criadoPor, criadoEm, status }
+  let listaCache = [];
+  SESC.ler(CHAVE, CHAVE).then(v => { if (Array.isArray(v)) { listaCache = v; if (typeof render === 'function') render(); } });
+  function carregar() { return listaCache; }
+  function gravar(lista) { listaCache = lista; SESC.gravar(CHAVE, lista, CHAVE); }
 
   function filtrados() {
     const ano = $('ano').value, mes = $('mes').value, eq = $('equipe').value;

@@ -327,7 +327,7 @@
       }
     };
     status.className = 'ok';
-    status.innerHTML = 'Treino validado. Assinaturas ficam para o Autentique; persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+    status.textContent = 'Treino validado. Assinaturas ficam para o Autentique; persistência no Neon será ligada na próxima etapa.';
   });
 
   $('#cancelar').addEventListener('click', () => {
@@ -341,5 +341,7 @@
     }, 0);
   });
 </script>
+<script src="banco-sesc.js"></script>
+<script>SESC.formulario('tempo-resposta');</script>
 </body>
 </html>

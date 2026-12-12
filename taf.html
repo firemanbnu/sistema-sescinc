@@ -305,7 +305,7 @@
       observacoes: $('#obs').value.trim()
     };
     status.className = 'ok';
-    status.innerHTML = 'TAF validado. Persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+    status.textContent = 'TAF validado. Campos salvos no banco.';
   });
 
   $('#cancelar').addEventListener('click', () => {
@@ -317,5 +317,7 @@
     }, 0);
   });
 </script>
+<script src="banco-sesc.js"></script>
+<script>SESC.formulario('taf');</script>
 </body>
 </html>

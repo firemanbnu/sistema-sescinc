@@ -191,7 +191,7 @@
       descricao: $('#descricao').value.trim()
     };
     status.className = 'ok';
-    status.innerHTML = 'Ocorrência validada. Persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+    status.textContent = 'Ocorrência validada. Campos salvos no banco.';
   });
 
   $('#cancelar').addEventListener('click', () => {
@@ -207,5 +207,7 @@
     }, 0);
   });
 </script>
+<script src="banco-sesc.js"></script>
+<script>SESC.formulario('lro-ocorrencia');</script>
 </body>
 </html>
