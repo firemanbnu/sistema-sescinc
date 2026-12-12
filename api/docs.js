@@ -28,12 +28,12 @@ module.exports = async (req, res) => {
       const r = await db().query(
         `insert into sesc_docs (path, data) values ($1, $2)
          on conflict (path) do update set data = excluded.data, version = sesc_docs.version + 1, updated_at = now()
-         returning path, version`, [path, data]);
+         returning path, version`, [path, JSON.stringify(data)]);
       return res.status(200).json(r.rows[0]);
     }
     const r = await db().query(
       `update sesc_docs set data = $2, version = version + 1, updated_at = now()
-       where path = $1 and version = $3 returning path, version`, [path, data, version]);
+       where path = $1 and version = $3 returning path, version`, [path, JSON.stringify(data), version]);
     if (!r.rows[0]) return res.status(409).json({ erro: 'Versão desatualizada. Leia de novo e tente outra vez.' });
     return res.status(200).json(r.rows[0]);
   }
