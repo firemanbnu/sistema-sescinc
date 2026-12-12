@@ -144,7 +144,10 @@
     const ordem = { BACE: 0, BALR: 1, BAMC: 2 };
     const ordemCargo = b => (codigo(b) in ordem ? ordem[codigo(b)] : 3);
     const equipes = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Ferista'];
-    const outras = [...new Set(bombeirosCadastrados.map(b => b.equipe).filter(e => !equipes.includes(e)))];
+    const outras = [...new Set(bombeirosCadastrados.map(b => b.equipe).filter(e => !equipes.includes(e) && e !== 'Embaixador'))];
+    const hoje = new Date().toISOString().slice(0, 10);
+    const ativas = feriasSalvas.filter(f => f.inicio <= hoje && f.fim >= hoje);
+    const deFerias = new Set(ativas.map(f => String(f.bombeiroId)));
     const grade = document.createElement('div');
     grade.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;overflow-x:auto';
     [...equipes, ...outras].forEach(eq => {
@@ -158,10 +161,23 @@
       titulo.textContent = `${eq} (${membros.length})`;
       coluna.appendChild(titulo);
       membros.forEach(b => {
-        const nome = document.createElement('div');
-        nome.style.cssText = 'padding:4px 2px';
-        nome.textContent = b.nomeGuerra || b.nome;
-        coluna.appendChild(nome);
+        const linha = document.createElement('div');
+        linha.style.cssText = 'padding:4px 2px';
+        linha.textContent = b.nomeGuerra || b.nome;
+        const id = String(b.id);
+        const marcas = [];
+        if (deFerias.has(id)) marcas.push(['de férias', '#f59e0b']);
+        ativas.forEach(f => {
+          if (f.substituto && String(f.substituto.id) === id) marcas.push([`substituindo ${f.nome}`, '#8fb8ff']);
+          if (f.substitutoDoSubstituto && String(f.substitutoDoSubstituto.id) === id) marcas.push([`substituindo ${f.substituto.nome}`, '#8fb8ff']);
+        });
+        marcas.forEach(([texto, cor]) => {
+          const tag = document.createElement('div');
+          tag.style.cssText = `font-size:.75rem;color:${cor}`;
+          tag.textContent = texto;
+          linha.appendChild(tag);
+        });
+        coluna.appendChild(linha);
       });
       grade.appendChild(coluna);
     });
