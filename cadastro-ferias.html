@@ -46,6 +46,10 @@
         <div><label for="fFim">Data final (30 dias)</label><input id="fFim" type="date" readonly></div>
         <div><label for="fObs">Observação</label><input id="fObs"></div>
       </div>
+      <div class="grade">
+        <div><label for="fSubstituto">Substituto da função</label><select id="fSubstituto"><option value="">Selecione</option></select></div>
+        <div id="bloco-subsubstituto" style="display:none"><label for="fSubSubstituto">Substituto do substituto (mesma equipe)</label><select id="fSubSubstituto"><option value="">Selecione</option></select></div>
+      </div>
       <button type="button" class="primario" id="btn-cadastrar-ferias">Cadastrar férias</button>
       <div id="status-ferias" style="margin-top:12px"></div>
     </div>
@@ -98,14 +102,17 @@
   // Os bombeiros vêm do cadastro de Bombeiros (mesma lista salva no banco)
   lerBombeiros().then(lista => {
     const ordenados = (Array.isArray(lista) ? lista : []).slice().sort((a, b) => a.nome.localeCompare(b.nome));
-    const sel = document.getElementById('fBombeiro');
-    ordenados.forEach(b => {
-      const o = document.createElement('option');
-      o.value = b.id;
-      o.dataset.nome = b.nome;
-      o.dataset.equipe = b.equipe;
-      o.textContent = `${b.nome} (${b.equipe})`;
-      sel.appendChild(o);
+    bombeirosCadastrados = ordenados;
+    ['fBombeiro', 'fSubstituto', 'fSubSubstituto'].forEach(id => {
+      const sel = document.getElementById(id);
+      ordenados.forEach(b => {
+        const o = document.createElement('option');
+        o.value = b.id;
+        o.dataset.nome = b.nome;
+        o.dataset.equipe = b.equipe;
+        o.textContent = `${b.nome} (${b.equipe})`;
+        sel.appendChild(o);
+      });
     });
     const bloco = document.getElementById('lista-bombeiros');
     if (!ordenados.length) { bloco.textContent = 'Nenhum bombeiro cadastrado. Cadastre em Cadastro › Bombeiros.'; return; }
@@ -120,6 +127,17 @@
   }).catch(() => {
     document.getElementById('lista-bombeiros').textContent = 'Não foi possível carregar os bombeiros.';
   });
+
+  let bombeirosCadastrados = [];
+  // Substituto da mesma equipe do bombeiro de férias precisa de um substituto próprio
+  function atualizaSubSubstituto() {
+    const titular = bombeirosCadastrados.find(b => String(b.id) === document.getElementById('fBombeiro').value);
+    const sub = bombeirosCadastrados.find(b => String(b.id) === document.getElementById('fSubstituto').value);
+    const mesmaEquipe = !!titular && !!sub && titular.equipe === sub.equipe;
+    document.getElementById('bloco-subsubstituto').style.display = mesmaEquipe ? '' : 'none';
+    if (!mesmaEquipe) document.getElementById('fSubSubstituto').value = '';
+  }
+  ['fBombeiro', 'fSubstituto'].forEach(id => document.getElementById(id).addEventListener('change', atualizaSubSubstituto));
 
   // Férias cadastradas (chave sesc/ferias). Fora do quadro, usa o navegador como reserva.
   const CHAVE_FERIAS = 'sesc/ferias';
@@ -156,7 +174,9 @@
     feriasSalvas.slice().sort((a, b) => a.inicio.localeCompare(b.inicio)).forEach(f => {
       const linha = document.createElement('div');
       linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
-      linha.textContent = `${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${f.obs ? ' · ' + f.obs : ''}`;
+      const sub = f.substituto ? ` · substituto: ${f.substituto.nome}` : '';
+      const subSub = f.substitutoDoSubstituto ? ` · substituto do substituto: ${f.substitutoDoSubstituto.nome}` : '';
+      linha.textContent = `${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${sub}${subSub}${f.obs ? ' · ' + f.obs : ''}`;
       box.appendChild(linha);
     });
   }
@@ -174,9 +194,20 @@
     }
     const nome = sel.options[sel.selectedIndex].dataset.nome;
     const equipe = sel.options[sel.selectedIndex].dataset.equipe;
+    const titular = bombeirosCadastrados.find(b => String(b.id) === sel.value);
+    const subId = document.getElementById('fSubstituto').value;
+    const subSubId = document.getElementById('fSubSubstituto').value;
+    const sub = bombeirosCadastrados.find(b => String(b.id) === subId);
+    const mesmaEquipe = !!sub && sub.equipe === titular.equipe;
+    const subSub = mesmaEquipe ? bombeirosCadastrados.find(b => String(b.id) === subSubId) : null;
+    if (sub && subId === sel.value) return erro('O substituto não pode ser o próprio bombeiro de férias.');
+    if (mesmaEquipe && !subSub) return erro('O substituto é da mesma equipe. Informe quem substituirá o substituto.');
+    if (subSub && (subSubId === sel.value || subSubId === subId)) return erro('Escolha pessoas diferentes para os substitutos.');
     feriasSalvas.push({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      bombeiroId: sel.value, nome, equipe, inicio: ini, fim, obs, cadastradoEm: new Date().toISOString()
+      bombeiroId: sel.value, nome, equipe, inicio: ini, fim, obs, cadastradoEm: new Date().toISOString(),
+      substituto: sub ? { id: String(sub.id), nome: sub.nome, equipe: sub.equipe } : null,
+      substitutoDoSubstituto: subSub ? { id: String(subSub.id), nome: subSub.nome, equipe: subSub.equipe } : null
     });
     try {
       await gravarFerias();
@@ -185,8 +216,11 @@
       return erro('Não foi possível gravar no banco. Tente de novo.');
     }
     st.className = 'ok';
-    st.textContent = `Férias de ${nome} cadastradas: ${dataBR(ini)} a ${dataBR(fim)} (30 dias).`;
+    st.textContent = `Férias de ${nome} cadastradas: ${dataBR(ini)} a ${dataBR(fim)} (30 dias).${sub ? ' Substituto: ' + sub.nome + '.' : ''}`;
     sel.value = '';
+    document.getElementById('fSubstituto').value = '';
+    document.getElementById('fSubSubstituto').value = '';
+    atualizaSubSubstituto();
     document.getElementById('fInicio').value = '';
     document.getElementById('fFim').value = '';
     document.getElementById('fObs').value = '';
