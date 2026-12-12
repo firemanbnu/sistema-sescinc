@@ -22,11 +22,27 @@
   .grade { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px; }
   @media (max-width:800px){ .grade { grid-template-columns:1fr; } }
   .aba-conteudo { display:none; } .aba-conteudo.ativa { display:block; }
+  body { background: radial-gradient(1100px 420px at 8% -8%, #16264a 0%, var(--bg) 60%) fixed; min-height:100vh; }
+  main { max-width:1240px; }
+  .cabeca { margin-bottom:18px; }
+  .cabeca h1 { font-size:1.55rem; color:#fff; margin:0 0 4px; letter-spacing:.2px; }
+  .cabeca small { color:var(--sec); font-size:.8rem; }
+  .abas { gap:8px; }
+  .abas button { transition:.15s; }
+  .abas button:hover { border-color:var(--acento); color:var(--texto); }
+  .bloco { background:linear-gradient(180deg,#18212e,var(--painel)); box-shadow:0 12px 30px rgba(0,0,0,.28); }
+  button.primario { box-shadow:0 8px 18px rgba(59,130,246,.28); transition:transform .1s, box-shadow .15s; }
+  button.primario:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(59,130,246,.38); }
+  input:focus, select:focus { outline:none; border-color:var(--acento); box-shadow:0 0 0 3px rgba(59,130,246,.2); }
+  .selo { display:inline-block; font-size:.7rem; padding:2px 8px; border-radius:999px; background:rgba(59,130,246,.15); color:var(--acento2); margin-left:6px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Gestão de Efetivo</h1>
+  <div class="cabeca">
+    <h1>Gestão de Efetivo</h1>
+    <small>SESCINC · Aeródromo de Navegantes · férias, atestados e quadro de efetivos</small>
+  </div>
   <div class="abas">
     <button type="button" class="ativa" data-aba="cadastrar">Cadastrar Férias Manual</button>
     <button type="button" data-aba="bombeiros">Bombeiros</button>
@@ -132,56 +148,163 @@
 
   let bombeirosCadastrados = [];
   // Quadro de efetivos: bombeiros de cada equipe, com marcação de quem está de férias hoje
+  // Quadro de efetivos: equipes lado a lado. Feristas aparecem na equipe em que trabalham no mês.
+  let mesQuadro = new Date().toISOString().slice(0, 7);
+  let feristasMes = {};
+  const CHAVE_FERISTAS = 'sesc/feristas';
+  async function lerFeristas() {
+    if (window.parent === window) {
+      try { return JSON.parse(localStorage.getItem('sesc-feristas')) || {}; } catch (e) { return {}; }
+    }
+    const r = await pedirBanco('get', CHAVE_FERISTAS);
+    return r.valor && typeof r.valor === 'object' ? r.valor : {};
+  }
+  async function gravarFeristas() {
+    if (window.parent === window) {
+      try { localStorage.setItem('sesc-feristas', JSON.stringify(feristasMes)); } catch (e) {}
+      return;
+    }
+    await pedirBanco('set', CHAVE_FERISTAS, feristasMes);
+  }
+  const mesBR = iso => { const [a, m] = iso.split('-'); return `${m}/${a}`; };
+  const CORES_EQUIPE = { Alfa: '#3b82f6', Bravo: '#10b981', Charlie: '#f59e0b', Delta: '#ef4444' };
   function renderQuadro() {
     const box = document.getElementById('efetivos');
     if (!box) return;
     box.textContent = '';
+    const porNome = (a, b) => (a.nomeGuerra || '').localeCompare(b.nomeGuerra || '');
+
+    const topo = document.createElement('div');
+    topo.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px';
+    const esquerda = document.createElement('div');
+    esquerda.style.cssText = 'display:flex;gap:10px;align-items:center';
+    const rotulo = document.createElement('span');
+    rotulo.style.cssText = 'color:var(--sec);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em';
+    rotulo.textContent = 'Mês do quadro';
+    const mesInput = document.createElement('input');
+    mesInput.type = 'month';
+    mesInput.value = mesQuadro;
+    mesInput.style.cssText = 'width:auto';
+    mesInput.addEventListener('change', () => { mesQuadro = mesInput.value || mesQuadro; renderQuadro(); });
+    esquerda.append(rotulo, mesInput);
+    const total = document.createElement('div');
+    total.style.cssText = 'color:var(--sec)';
+    total.textContent = `${bombeirosCadastrados.length} bombeiros cadastrados`;
+    topo.append(esquerda, total);
+    box.appendChild(topo);
+
     if (!bombeirosCadastrados.length) {
-      box.textContent = 'Nenhum bombeiro cadastrado. Cadastre em Cadastro › Bombeiros.';
+      const v = document.createElement('div');
+      v.className = 'vazio';
+      v.textContent = 'Nenhum bombeiro cadastrado. Cadastre em Cadastro › Bombeiros.';
+      box.appendChild(v);
       return;
     }
-    // Ordem dentro da equipe: BACE, BALR, BAMC e depois os demais (pela ordem de cargo)
-    const codigo = b => (b.cargo || '').split('|')[0].replace(/[^A-Za-z]/g, '').toUpperCase();
-    const ordem = { BACE: 0, BALR: 1, BAMC: 2 };
-    const ordemCargo = b => (codigo(b) in ordem ? ordem[codigo(b)] : 3);
-    const equipes = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Ferista'];
-    const outras = [...new Set(bombeirosCadastrados.map(b => b.equipe).filter(e => !equipes.includes(e) && e !== 'Embaixador'))];
+
+    const ferist = bombeirosCadastrados.filter(b => b.equipe === 'Ferista').sort(porNome);
+    const equipesMes = feristasMes[mesQuadro] || {};
+
+    // Painel: em qual equipe cada ferista trabalha neste mês
+    if (ferist.length) {
+      const painel = document.createElement('div');
+      painel.style.cssText = 'border:1px dashed var(--borda);border-radius:12px;padding:12px 14px;margin-bottom:16px';
+      const t = document.createElement('div');
+      t.style.cssText = 'font-weight:600;margin-bottom:10px';
+      t.textContent = `Feristas em ${mesBR(mesQuadro)}: equipe em que trabalham`;
+      painel.appendChild(t);
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px';
+      ferist.forEach(b => {
+        const celula = document.createElement('div');
+        celula.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:space-between';
+        const nome = document.createElement('span');
+        nome.textContent = b.nomeGuerra || b.nome;
+        const sel = document.createElement('select');
+        sel.style.cssText = 'width:auto;padding:5px 8px';
+        ['', 'Alfa', 'Bravo', 'Charlie', 'Delta'].forEach(eq => {
+          const o = document.createElement('option');
+          o.value = eq;
+          o.textContent = eq || 'Sem equipe';
+          sel.appendChild(o);
+        });
+        sel.value = equipesMes[String(b.id)] || '';
+        sel.addEventListener('change', () => {
+          const mes = { ...(feristasMes[mesQuadro] || {}) };
+          if (sel.value) mes[String(b.id)] = sel.value; else delete mes[String(b.id)];
+          feristasMes = { ...feristasMes, [mesQuadro]: mes };
+          gravarFeristas().catch(() => {});
+          renderQuadro();
+        });
+        celula.append(nome, sel);
+        grid.appendChild(celula);
+      });
+      painel.appendChild(grid);
+      box.appendChild(painel);
+    }
+
     const hoje = new Date().toISOString().slice(0, 10);
     const ativas = feriasSalvas.filter(f => f.inicio <= hoje && f.fim >= hoje);
     const deFerias = new Set(ativas.map(f => String(f.bombeiroId)));
     const tipoAtivo = {};
     ativas.forEach(f => { tipoAtivo[String(f.bombeiroId)] = f.tipo || 'ferias'; });
+    const equipes = ['Alfa', 'Bravo', 'Charlie', 'Delta'];
+    const outras = [...new Set(bombeirosCadastrados.map(b => b.equipe).filter(e => e && !equipes.includes(e) && e !== 'Ferista' && e !== 'Embaixador'))];
+    const ordemCargo = b => {
+      const c = (b.cargo || '').split('|')[0].replace(/[^A-Za-z]/g, '').toUpperCase();
+      return ({ BACE: 0, BALR: 1, BAMC: 2 })[c] ?? 3;
+    };
+
     const grade = document.createElement('div');
-    grade.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;overflow-x:auto';
+    grade.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px';
     [...equipes, ...outras].forEach(eq => {
+      const doQuadroMes = ferist.filter(b => equipesMes[String(b.id)] === eq);
       const membros = bombeirosCadastrados
         .filter(b => b.equipe === eq)
-        .sort((a, b) => ordemCargo(a) - ordemCargo(b) || (a.nomeGuerra || '').localeCompare(b.nomeGuerra || ''));
-      const coluna = document.createElement('div');
-      coluna.style.cssText = 'background:var(--field);border:1px solid var(--borda);border-radius:10px;padding:10px';
-      const titulo = document.createElement('div');
-      titulo.style.cssText = 'font-weight:600;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--borda)';
-      titulo.textContent = `${eq} (${membros.length})`;
-      coluna.appendChild(titulo);
-      // Ferista que está substituindo alguém desta equipe aparece também na lista da equipe
-      const feristasSubstituindo = ativas
+        .sort((a, b) => ordemCargo(a) - ordemCargo(b) || porNome(a, b));
+      const substituindo = ativas
         .filter(f => f.substituto && f.substituto.equipe === 'Ferista' && f.equipe === eq)
         .map(f => bombeirosCadastrados.find(x => String(x.id) === String(f.substituto.id)))
         .filter(Boolean);
-      [...membros, ...feristasSubstituindo.filter(x => !membros.includes(x))].forEach(b => {
+      const lista = [...membros, ...doQuadroMes];
+      [...substituindo].forEach(b => { if (!lista.includes(b)) lista.push(b); });
+
+      const coluna = document.createElement('div');
+      const cor = CORES_EQUIPE[eq] || 'var(--acento)';
+      coluna.style.cssText = `background:var(--field);border:1px solid var(--borda);border-top:3px solid ${cor};border-radius:12px;padding:12px`;
+      const titulo = document.createElement('div');
+      titulo.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--borda)';
+      titulo.innerHTML = '';
+      const nomeEq = document.createElement('span');
+      nomeEq.textContent = eq;
+      const qtd = document.createElement('span');
+      qtd.style.cssText = `font-size:.75rem;color:${cor};background:rgba(255,255,255,.04);padding:2px 8px;border-radius:999px`;
+      qtd.textContent = lista.length;
+      titulo.append(nomeEq, qtd);
+      coluna.appendChild(titulo);
+      if (!lista.length) {
+        const v = document.createElement('div');
+        v.className = 'vazio';
+        v.style.padding = '12px 4px';
+        v.textContent = 'Sem bombeiros';
+        coluna.appendChild(v);
+      }
+      lista.forEach(b => {
         const linha = document.createElement('div');
-        linha.style.cssText = 'padding:4px 2px';
-        linha.textContent = b.nomeGuerra || b.nome;
+        linha.style.cssText = 'padding:6px 2px';
+        const nome = document.createElement('div');
+        nome.textContent = b.nomeGuerra || b.nome;
+        linha.appendChild(nome);
         const id = String(b.id);
         const marcas = [];
         if (deFerias.has(id)) marcas.push([tipoAtivo[id] === 'atestado' ? 'de atestado' : 'de férias', '#f59e0b']);
+        if (b.equipe === 'Ferista' && equipesMes[id] === eq) marcas.push(['ferista', '#8fb8ff']);
         ativas.forEach(f => {
           if (f.substituto && String(f.substituto.id) === id) marcas.push([`substituindo ${f.nome}`, '#8fb8ff']);
           if (f.substitutoDoSubstituto && String(f.substitutoDoSubstituto.id) === id) marcas.push([`substituindo ${f.substituto.nome}`, '#8fb8ff']);
         });
-        marcas.forEach(([texto, cor]) => {
+        marcas.forEach(([texto, c]) => {
           const tag = document.createElement('div');
-          tag.style.cssText = `font-size:.75rem;color:${cor}`;
+          tag.style.cssText = `font-size:.72rem;color:${c}`;
           tag.textContent = texto;
           linha.appendChild(tag);
         });
@@ -302,6 +425,7 @@
     document.getElementById('fFim').value = ini ? somaDias(ini, 29) : '';
   });
   lerFerias().then(l => { feriasSalvas = l; desenharFerias(); renderQuadro(); }).catch(() => desenharFerias());
+  lerFeristas().then(f => { feristasMes = f; renderQuadro(); }).catch(() => {});
 
   document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
