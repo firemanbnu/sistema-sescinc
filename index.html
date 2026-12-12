@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SCI NVT - Gestão Operacional</title>
+<meta name="claude:search" content="Sistema de gestão operacional da equipe SESCINC do aeródromo de Navegantes: menu lateral com cadastros, funcionários, registros diários, documentos, treinamentos e relatórios, com painel inicial e telas de cada módulo.">
+<style>
+  :root {
+    --bg: #0c1117; --side: #10151c; --top: #10151c; --painel: #151c26; --borda: #243040;
+    --texto: #e7edf5; --sec: #8d99a8; --acento: #3b82f6; --acento2: #8fb8ff; --laranja: #e8793a;
+    --ok: #3fb950; --erro: #f85149; --ativo: #1b2a40;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); }
+  button, input { font: inherit; }
+  .oculto { display: none !important; }
+  svg.ico { width: 18px; height: 18px; flex: 0 0 18px; }
+
+  /* ===== Login ===== */
+  #login { height: 100%; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--painel); border: 1px solid var(--borda); border-radius: 16px; padding: 32px 26px; box-shadow: 0 24px 60px rgba(0,0,0,.45); text-align: center; }
+  .selo { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 14px; background: linear-gradient(135deg, var(--laranja), #c9561f); display: grid; place-items: center; }
+  .selo svg { width: 30px; height: 30px; color: #111; }
+  .login-card h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .login-card .lead { color: var(--sec); margin: 0 0 22px; font-size: .88rem; }
+  .campo { text-align: left; margin-bottom: 14px; }
+  .campo label { display: block; font-size: .75rem; color: var(--sec); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .campo input { width: 100%; background: var(--bg); color: var(--texto); border: 1px solid var(--borda); border-radius: 9px; padding: 11px 13px; }
+  .campo input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+  .btn-principal { width: 100%; background: var(--acento); color: #fff; font-weight: 700; border: 0; border-radius: 9px; padding: 12px; cursor: pointer; font-size: .98rem; margin-top: 4px; }
+  .btn-principal:hover { filter: brightness(1.08); }
+  #erro-login { color: var(--erro); font-size: .86rem; min-height: 1.3em; margin-top: 12px; }
+  .rodape-login { color: var(--sec); font-size: .72rem; margin-top: 16px; }
+
+  /* ===== Estrutura ===== */
+  #app { display: flex; height: 100%; }
+  aside.side { width: 250px; flex: 0 0 250px; background: var(--side); border-right: 1px solid var(--borda); display: flex; flex-direction: column; min-height: 0; }
+  .side-topo { display: flex; align-items: center; gap: 10px; padding: 14px; border-bottom: 1px solid var(--borda); }
+  .selo-mini { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--laranja), #c9561f); display: grid; place-items: center; flex: 0 0 34px; }
+  .selo-mini svg { width: 19px; height: 19px; color: #111; }
+  .side-topo strong { display: block; font-size: .98rem; letter-spacing: .02em; }
+  .side-topo small { color: var(--sec); font-size: .72rem; }
+  .side-menu { flex: 1; overflow-y: auto; padding: 8px 10px 16px; }
+  .side-rodape { padding: 12px; border-top: 1px solid var(--borda); }
+  .btn-tutorial { width: 100%; background: var(--painel); border: 1px solid var(--borda); color: var(--texto); border-radius: 9px; padding: 10px; cursor: pointer; font-size: .85rem; }
+  .versao { text-align: center; color: var(--acento2); font-size: .7rem; margin-top: 10px; }
+
+  .item, .grupo-btn { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: var(--texto); padding: 9px 10px; border-radius: 8px; cursor: pointer; font-size: .88rem; text-align: left; }
+  .item:hover, .grupo-btn:hover { background: #18212d; }
+  .item.ativo { background: var(--ativo); box-shadow: inset 3px 0 0 var(--acento); color: #fff; }
+  .item.nivel2 { padding-left: 26px; font-size: .84rem; }
+  .grupo-btn .seta { margin-left: auto; color: var(--sec); transition: transform .15s; font-size: .9rem; }
+  .grupo-btn.aberto .seta { transform: rotate(90deg); }
+  .sub { display: none; margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--borda); }
+  .sub.aberto { display: block; }
+  .sub .sub { margin-left: 4px; }
+
+  section.direita { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  header.topo { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--top); border-bottom: 1px solid var(--borda); }
+  .topo-titulo h1 { margin: 0; font-size: 1rem; }
+  .trilha { color: var(--sec); font-size: .74rem; }
+  .topo-acoes { margin-left: auto; display: flex; align-items: center; gap: 14px; color: var(--sec); }
+  .busca { position: relative; }
+  .busca svg { position: absolute; left: 10px; top: 9px; width: 16px; height: 16px; color: var(--sec); }
+  .busca input { background: var(--painel); border: 1px solid var(--borda); color: var(--texto); border-radius: 9px; padding: 7px 12px 7px 32px; width: 240px; }
+  .ic-btn { background: none; border: 0; color: var(--sec); cursor: pointer; padding: 4px; display: grid; place-items: center; }
+  .ic-btn svg { width: 18px; height: 18px; }
+  .usuario { display: flex; align-items: center; gap: 10px; padding-left: 14px; border-left: 1px solid var(--borda); }
+  .usuario strong { display: block; font-size: .82rem; color: var(--texto); }
+  .usuario small { display: block; color: var(--sec); font-size: .68rem; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--laranja); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .btn-sair { background: transparent; color: var(--sec); border: 1px solid var(--borda); border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: .76rem; }
+  .btn-sair:hover { color: var(--texto); }
+
+  main.area { position: relative; flex: 1; min-height: 0; }
+  #inicio, .vazio-tela { position: absolute; inset: 0; overflow-y: auto; padding: 22px; }
+  iframe#quadro { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  footer.rodape { text-align: center; color: var(--sec); font-size: .72rem; padding: 10px; border-top: 1px solid var(--borda); }
+
+  /* Painel inicial */
+  .titulo-pagina { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 1.25rem; }
+  .titulo-pagina svg { width: 22px; height: 22px; color: var(--acento2); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .kpi { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 16px; display: flex; gap: 14px; align-items: center; }
+  .kpi .k-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 44px; }
+  .kpi .k-ico svg { width: 22px; height: 22px; color: #fff; }
+  .kpi b { font-size: 1.5rem; display: block; }
+  .kpi span { color: var(--sec); font-size: .82rem; }
+  .painel-bloco { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 18px; margin-top: 16px; }
+  .painel-bloco h2 { font-size: .95rem; margin: 0 0 14px; }
+  .barra-linha { margin-bottom: 12px; }
+  .barra-linha div { display: flex; justify-content: space-between; font-size: .82rem; color: var(--texto); margin-bottom: 5px; }
+  .barra-linha div span { color: var(--sec); }
+  .barra { height: 8px; background: #1b2a40; border-radius: 6px; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--acento); border-radius: 6px; }
+
+  /* Tela ainda não copiada */
+  .vazio-tela .caixa { background: var(--painel); border: 1px dashed var(--borda); border-radius: 12px; padding: 36px 20px; text-align: center; color: var(--sec); margin-top: 10px; }
+  .vazio-tela .caixa strong { color: var(--texto); display: block; margin-bottom: 6px; font-size: 1rem; }
+
+  @media (max-width: 760px) {
+    #app { flex-direction: column; }
+    aside.side { width: 100%; flex: 0 0 auto; max-height: 42%; border-right: 0; border-bottom: 1px solid var(--borda); }
+    .busca { display: none; }
+    .usuario div { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2c3 3.5 6 6.5 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4.2 2.6-5.6.2 1.6 1 2.6 2.1 3.1C10.4 7.4 10.6 4.8 12 2z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-admin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-cad" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 4h10l6 6v10H4zM14 4v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-func" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c1.6.7 2.6 2.4 3 5"/></symbol>
+    <symbol id="i-reg" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+    <symbol id="i-viat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M2 7h12v9H2zM14 10h4l3 3v3h-7zM5 19a2 2 0 1 0 0 .01M17 19a2 2 0 1 0 0 .01"/></symbol>
+    <symbol id="i-trein" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></symbol>
+    <symbol id="i-est" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-rel" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 20l-4-4"/></symbol>
+    <symbol id="i-sino" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-seta" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-tutorial" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
+  </defs>
+</svg>
+
+<section id="login">
+  <form class="login-card" id="form-login" autocomplete="on">
+    <div class="selo"><svg><use href="#i-logo"/></svg></div>
+    <h1>SCI NVT · Gestão</h1>
+    <p class="lead">Gestão Operacional<br>Aeroporto de Navegantes · SBNF</p>
+    <div class="campo">
+      <label for="usuario">Usuário</label>
+      <input type="text" id="usuario" autocomplete="username" required>
+    </div>
+    <div class="campo">
+      <label for="senha">Senha</label>
+      <input type="password" id="senha" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn-principal">Entrar</button>
+    <div id="erro-login"></div>
+    <div class="rodape-login">Acesso restrito à equipe</div>
+  </form>
+</section>
+
+<section id="app" class="oculto">
+  <aside class="side">
+    <div class="side-topo">
+      <div class="selo-mini"><svg><use href="#i-logo"/></svg></div>
+      <div>
+        <strong>SCI NVT</strong>
+        <small>Gestão Operacional</small>
+      </div>
+    </div>
+    <nav class="side-menu" id="menu"></nav>
+    <div class="side-rodape">
+      <button type="button" class="btn-tutorial" id="btn-tutorial">Tutorial</button>
+      <div class="versao">SCI NVT v1.0</div>
+    </div>
+  </aside>
+
+  <section class="direita">
+    <header class="topo">
+      <div class="topo-titulo">
+        <h1 id="titulo-tela">Dashboard</h1>
+        <div class="trilha" id="trilha-tela">Dashboard</div>
+      </div>
+      <div class="topo-acoes">
+        <label class="busca">
+          <svg><use href="#i-busca"/></svg>
+          <input type="text" placeholder="Pesquisar...">
+        </label>
+        <button type="button" class="ic-btn" title="Notificações"><svg><use href="#i-sino"/></svg></button>
+        <button type="button" class="ic-btn" title="Mensagens"><svg><use href="#i-chat"/></svg></button>
+        <button type="button" class="ic-btn" title="Tema"><svg><use href="#i-tema"/></svg></button>
+        <div class="usuario">
+          <div class="avatar" id="avatar">A</div>
+          <div>
+            <strong id="nome-usuario">Alexandre</strong>
+            <small>BA-CE - Chefe de Equipe</small>
+          </div>
+          <button type="button" class="btn-sair" id="sair">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="area">
+      <div id="inicio"></div>
+      <div id="tela-pendente" class="vazio-tela oculto"></div>
+      <iframe id="quadro" class="oculto" title="Tela"></iframe>
+    </main>
+
+    <footer class="rodape">Desenvolvido por Guilherme Serra Cardias, Vitor Serra Cardias e Michael Alexandre de Azevedo.</footer>
+  </section>
+</section>
+
+<script>
+  // Primeira versão: credencial local de teste. A verificação real deve ficar no backend (hash da senha).
+  const CONTA = { usuario: 'Alexandre', senha: '123456', nome: 'Alexandre' };
+
+  // Menu na mesma ordem do SCI NVT. Entrada com arquivo = tela pronta; arquivo null = tela ainda não copiada.
+  const MENU = [
+    { tipo: 'inicio', nome: 'Dashboard', icone: 'i-home' },
+    { tipo: 'grupo', nome: 'Administradores', icone: 'i-admin', itens: [
+      ['Auditoria de exclusões', null], ['Início de plantão', null], ['Fim de plantão', null],
+      ['Pré-preenchimentos', null], ['Permissões', null], ['Férias', null], ['Gerenciar Documentos', null]
+    ]},
+    { tipo: 'grupo', nome: 'Cadastro', icone: 'i-cad', itens: [
+      ['Bombeiros', 'cadastro-bombeiro.html'], ['APOC', 'cadastro-apoc.html'], ['Equipamentos', 'cadastro-equipamento.html'],
+      ['Extintores', null], ['Agentes Extintores', 'cadastro-agente-extintor.html'], ['Hidrantes', null],
+      ['Viaturas', 'cadastro-viatura.html'], ['Usuários', 'cadastro-usuario.html']
+    ]},
+    { tipo: 'grupo', nome: 'Funcionários', icone: 'i-func', itens: [
+      ['Todos', null], ['EPIs', null], ['Certificações', null], ['Férias', null],
+      ['Substituições', 'movimentacao-substituicao.html']
+    ]},
+    { tipo: 'grupo', nome: 'Registros Diários', icone: 'i-reg', itens: [
+      ['PTR-BA', 'ptr-ba.html'], ['LRO/Ocorrências', 'lro-ocorrencia.html'], ['BONA/REA', 'bona-ocorrencia.html'],
+      ['Inspeções', 'inspecao-operacional.html'], ['Solicitações', 'solicitacao.html'], ['Gerar LRO', 'lro-ata-chefe.html']
+    ]},
+    { tipo: 'item', nome: 'Viaturas CCI', icone: 'i-viat', arquivo: null },
+    { tipo: 'grupo', nome: 'Documentos', icone: 'i-doc', itens: [
+      ['Trocas de Serviço', 'troca-servico.html'], ['Agentes Extintores', null], ['Checklists', null],
+      ['Escalas', 'escala-diaria.html'], ['Ordens de Serviço', 'ordem-servico.html']
+    ]},
+    { tipo: 'grupo', nome: 'Treinamentos', icone: 'i-trein', itens: [
+      ['Exercício de Posicionamento', 'exercicio-posicionamento.html'], ['Tempo Resposta', 'tempo-resposta.html'],
+      ['TP/EPR', 'tp-epr.html'], ['TAF', 'taf.html']
+    ]},
+    { tipo: 'item', nome: 'Estatísticas', icone: 'i-est', arquivo: null },
+    { tipo: 'grupo', nome: 'Relatórios', icone: 'i-rel', itens: [
+      ['LRO', null], ['BONA/REA', null], ['PTR-BA', null], ['PTR-BA Registros', null],
+      ['Exercícios', null, [['TAF', null], ['TP/EPR', null], ['Posicionamento', null], ['Tempo Resposta', null]]],
+      ['Substituições', null], ['Trocas', null]
+    ]}
+  ];
+
+  const $ = id => document.getElementById(id);
+  const svg = (id, cls = 'ico') => `<svg class="${cls}"><use href="#${id}"/></svg>`;
+
+  // Monta um item, um grupo ou um subgrupo a partir de [nome, arquivo, filhos?]
+  function criaItem(nome, arquivo, trilha, nivel2) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'item' + (nivel2 ? ' nivel2' : '');
+    b.textContent = nome;
+    b.addEventListener('click', () => abrir(nome, arquivo, trilha, b));
+    return b;
+  }
+
+  function criaGrupo(nome, icone, itens, trilha, nivel2) {
+    const wrap = document.createDocumentFragment();
+    const gb = document.createElement('button');
+    gb.type = 'button';
+    gb.className = 'grupo-btn' + (nivel2 ? ' nivel2' : '');
+    gb.innerHTML = `${icone ? svg(icone) : ''}<span>${nome}</span>${svg('i-seta', 'ico seta')}`;
+    const lista = document.createElement('div');
+    lista.className = 'sub';
+    gb.addEventListener('click', () => {
+      const aberto = lista.classList.toggle('aberto');
+      gb.classList.toggle('aberto', aberto);
+    });
+    itens.forEach(([n, arq, filhos]) => {
+      if (filhos) lista.appendChild(criaGrupo(n, null, filhos.map(f => [f[0], f[1]]), [...trilha, n], true));
+      else lista.appendChild(criaItem(n, arq, [...trilha, n], nivel2));
+    });
+    wrap.appendChild(gb);
+    wrap.appendChild(lista);
+    return wrap;
+  }
+
+  function montarMenu() {
+    const menu = $('menu');
+    menu.innerHTML = '';
+    MENU.forEach(e => {
+      if (e.tipo === 'inicio') {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'item';
+        b.id = 'btn-inicio';
+        b.innerHTML = `${svg(e.icone)}<span>${e.nome}</span>`;
+        b.addEventListener('click', mostrarInicio);
+        menu.appendChild(b);
+      } else if (e.tipo === 'item') {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'item';
+        b.innerHTML = `${svg(e.icone)}<span>${e.nome}</span>`;
+        b.addEventListener('click', () => abrir(e.nome, e.arquivo, [e.nome], b));
+        menu.appendChild(b);
+      } else {
+        menu.appendChild(criaGrupo(e.nome, e.icone, e.itens, [e.nome], false));
+      }
+    });
+    $('btn-tutorial').addEventListener('click', () => abrirPendente('Tutorial', ['Tutorial do dia a dia']));
+  }
+
+  function limpaAtivos() {
+    document.querySelectorAll('nav.side-menu .item').forEach(b => b.classList.remove('ativo'));
+  }
+
+  function definirTitulo(nome, trilha) {
+    $('titulo-tela').textContent = nome;
+    $('trilha-tela').textContent = trilha.join(' › ');
+  }
+
+  function mostrarInicio() {
+    limpaAtivos();
+    $('btn-inicio').classList.add('ativo');
+    definirTitulo('Dashboard', ['Dashboard']);
+    $('quadro').classList.add('oculto');
+    $('quadro').src = 'about:blank';
+    $('tela-pendente').classList.add('oculto');
+    $('inicio').classList.remove('oculto');
+  }
+
+  // Tela ainda não copiada: aparece com o nome, para acompanharmos o que falta
+  function abrirPendente(nome, trilha) {
+    $('inicio').classList.add('oculto');
+    $('quadro').classList.add('oculto');
+    $('quadro').src = 'about:blank';
+    $('tela-pendente').innerHTML = `<h2 class="titulo-pagina">${nome}</h2>
+      <div class="caixa"><strong>${nome}</strong>Tela ainda não copiada para o artefato.</div>`;
+    $('tela-pendente').classList.remove('oculto');
+    definirTitulo(nome, trilha);
+  }
+
+  function abrir(nome, arquivo, trilha, botao) {
+    limpaAtivos();
+    if (botao) botao.classList.add('ativo');
+    if (!arquivo) { abrirPendente(nome, trilha); return; }
+    $('inicio').classList.add('oculto');
+    $('tela-pendente').classList.add('oculto');
+    const q = $('quadro');
+    q.classList.remove('oculto');
+    q.src = arquivo;
+    q.title = nome;
+    definirTitulo(nome, trilha);
+  }
+
+  function montarInicio() {
+    const kpis = [
+      ['Bombeiros Ativos', 'i-func', '#3b82f6'], ['Ocorrências Abertas', 'i-doc', '#ef4444'],
+      ['Férias em Gozo', 'i-reg', '#f59e0b'], ['Substituições Pendentes', 'i-trein', '#8b5cf6'],
+      ['Certificações Vencendo', 'i-cad', '#10b981'], ['Vagas Pendentes', 'i-admin', '#06b6d4']
+    ];
+    const equipes = ['Alfa', 'Bravo', 'Charlie', 'Delta'];
+    $('inicio').innerHTML = `
+      <h2 class="titulo-pagina">${svg('i-home')} Dashboard</h2>
+      <div class="kpis">
+        ${kpis.map(([n, ic, cor]) => `<div class="kpi"><div class="k-ico" style="background:${cor}">${svg(ic)}</div><div><b>—</b><span>${n}</span></div></div>`).join('')}
+      </div>
+      <div class="painel-bloco">
+        <h2>Distribuição por Equipe</h2>
+        ${equipes.map(eq => `<div class="barra-linha"><div>${eq}<span>—</span></div><div class="barra"><i></i></div></div>`).join('')}
+      </div>`;
+  }
+
+  function entrar() {
+    $('login').classList.add('oculto');
+    $('app').classList.remove('oculto');
+    $('nome-usuario').textContent = CONTA.nome;
+    $('avatar').textContent = CONTA.nome.charAt(0).toUpperCase();
+    montarMenu();
+    montarInicio();
+    mostrarInicio();
+    try { sessionStorage.setItem('sesc-sessao', '1'); } catch (e) {}
+  }
+
+  function sair() {
+    try { sessionStorage.removeItem('sesc-sessao'); } catch (e) {}
+    $('app').classList.add('oculto');
+    $('login').classList.remove('oculto');
+    $('quadro').src = 'about:blank';
+    $('senha').value = '';
+    $('erro-login').textContent = '';
+  }
+
+  $('form-login').addEventListener('submit', e => {
+    e.preventDefault();
+    const u = $('usuario').value.trim();
+    const s = $('senha').value;
+    if (u.toLowerCase() === CONTA.usuario.toLowerCase() && s === CONTA.senha) {
+      $('erro-login').textContent = '';
+      entrar();
+    } else {
+      $('erro-login').textContent = 'Usuário ou senha incorretos.';
+    }
+  });
+  $('sair').addEventListener('click', sair);
+
+  try { if (sessionStorage.getItem('sesc-sessao') === '1') entrar(); } catch (e) {}
+
+  // Ponte com o banco: as telas abertas no quadro não recebem a conexão do artefato,
+  // então pedem leitura/gravação por mensagem e o hub responde usando o próprio banco.
+  let hubDb = null;
+  (async () => {
+    for (let i = 0; i < 100 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+    try { hubDb = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { hubDb = null; }
+  })();
+  window.addEventListener('message', async e => {
+    const d = e.data;
+    if (!d || d.tipo !== 'sesc-db') return;
+    const veioDeFrame = [...document.querySelectorAll('iframe')].some(f => f.contentWindow === e.source);
+    if (!veioDeFrame) return;
+    const resp = { tipo: 'sesc-db-resp', id: d.id, ok: false };
+    try {
+      if (!hubDb) throw new Error('banco indisponível no hub');
+      if (d.op === 'get') {
+        const s = await hubDb.doc(d.path).get();
+        resp.valor = s && typeof s.data === 'function' ? s.data() : (s && 'data' in s ? s.data : s);
+        resp.ok = true;
+      } else if (d.op === 'set') {
+        await hubDb.doc(d.path).set(d.valor);
+        resp.ok = true;
+      }
+    } catch (err) {
+      resp.erro = String((err && err.message) || err);
+    }
+    e.source.postMessage(resp, '*');
+  });
+</script>
+</body>
+</html>

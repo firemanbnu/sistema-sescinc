@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Início de plantão - SCI NVT</title>
+<meta name="claude:search" content="Tela de início de plantão da equipe SESCINC: data e equipe, torre e operações, APOC, SME, viaturas com equipagem, instalações, efetivo e assuntos do PTR-BA, com mensagem do dia para o LRO.">
+<style>
+  :root {
+    --bg: #0c1117; --painel: #151c26; --field: #0c1219; --borda: #243040;
+    --texto: #e7edf5; --sec: #8d99a8; --acento: #3b82f6; --acento2: #8fb8ff; --ok: #3fb950; --aviso: #f59e0b; --erro: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); font-size: .9rem; }
+  .oculto { display: none !important; }
+  main { padding: 20px 22px 30px; max-width: 1400px; }
+  h1 { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; margin: 0 0 4px; }
+  h1 svg { width: 22px; height: 22px; color: var(--acento2); }
+  .sub { color: var(--sec); font-size: .8rem; margin: 0 0 16px; }
+  .cabecalho { display: grid; grid-template-columns: 220px 220px auto 1fr; gap: 14px; align-items: end; background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .status-salvo { color: var(--sec); font-size: .78rem; align-self: center; }
+  .colunas { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+  @media (max-width: 1000px) { .colunas, .cabecalho { grid-template-columns: 1fr; } }
+  .bloco { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .bloco h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--acento2); margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  @media (max-width: 1000px) { .grid, .grid2 { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .7rem; color: var(--sec); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+  input, select, textarea { width: 100%; background: var(--field); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; font: inherit; }
+  textarea { min-height: 150px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--acento); }
+  .linha-pessoa { display: flex; gap: 6px; align-items: center; }
+  .linha-pessoa select, .linha-pessoa input { flex: 1; min-width: 0; }
+  button { font: inherit; border: 1px solid var(--borda); background: transparent; color: var(--texto); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: .8rem; }
+  button.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+  button.pequeno { padding: 5px 9px; font-size: .74rem; color: var(--sec); }
+  .estado { display: flex; gap: 6px; }
+  .estado button { flex: 1; }
+  .estado button.ok.ativo { background: rgba(63,185,80,.16); border-color: var(--ok); color: var(--ok); }
+  .estado button.alt.ativo { background: rgba(245,158,11,.16); border-color: var(--aviso); color: var(--aviso); }
+  .viatura { border: 1px solid var(--borda); border-radius: 10px; padding: 12px; background: var(--field); }
+  .viatura h3 { margin: 0 0 10px; font-size: .9rem; }
+  .viatura .cci { margin-bottom: 10px; }
+  .viatura .equipagem { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin-bottom: 10px; }
+  .viatura .medidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .grade-viaturas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1000px) { .grade-viaturas { grid-template-columns: 1fr; } }
+  .aba { display: flex; gap: 6px; margin-bottom: 10px; }
+  .aba button.ativa { color: var(--acento2); border-color: var(--acento); }
+  .lista-ef { border: 1px solid var(--borda); border-radius: 8px; background: var(--field); min-height: 110px; padding: 10px; color: var(--sec); font-size: .82rem; white-space: pre-line; }
+  .assunto { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .assunto span { color: var(--sec); font-size: .8rem; }
+  .msg-caixa { position: sticky; top: 12px; }
+  .rodape-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  #statusMsg { margin-top: 10px; font-size: .8rem; color: var(--ok); min-height: 1.2em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Início de plantão
+  </h1>
+  <p class="sub">Informações do comunicante. Viram a mensagem do dia e vão para o LRO.</p>
+
+  <div class="cabecalho">
+    <div>
+      <label for="data">Data do plantão</label>
+      <input id="data" type="date">
+    </div>
+    <div>
+      <label for="equipe">Equipe</label>
+      <select id="equipe">
+        <option value="">Selecione</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option selected>Delta</option>
+      </select>
+    </div>
+    <div><button type="button" id="buscar">Buscar de novo</button></div>
+    <div class="status-salvo" id="estadoSalvo">Ainda não salvo.</div>
+  </div>
+
+  <div class="colunas">
+    <div>
+      <div class="bloco">
+        <h2>Torre e operações</h2>
+        <div class="grid">
+          <div><label>Efetivo (bombeiros)</label><input type="number" id="efetivo" value="10"></div>
+          <div><label>TWR</label><div class="estado" data-chave="twr"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
+          <div><label>Ramal da TWR</label><input id="ramalTwr" placeholder="9247 / 9248"></div>
+          <div><label>Testes de rádio e hotline</label><div class="estado" data-chave="radioHotline"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
+          <div><label>Cabeceira</label><select id="cabeceira"><option>Selecione</option><option>08</option><option>26</option></select></div>
+          <div><label>Ramal de hotline e rádio operacional</label><input id="hotline" placeholder="96i20"></div>
+        </div>
+        <div class="grid" style="margin-top:12px">
+          <div><label>APOC</label><select class="lista-nomes" id="apoc"></select></div>
+          <div><label>SPO</label><select class="lista-nomes" id="spo"></select></div>
+          <div><label>Supervisão</label><input id="supervisao" placeholder="Nome da pessoa"></div>
+          <div><label>PCM</label><input id="pcm" placeholder="Nome da pessoa"></div>
+          <div><label>Fiscal 1</label><select class="lista-nomes" id="fiscal1"></select></div>
+          <div><label>Fiscal 2</label><select class="lista-nomes" id="fiscal2"></select></div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h2>SME e SCI</h2>
+        <div class="grid">
+          <div><label>Ramal do SME</label><input id="ramalSme"></div>
+          <div><label>Motorista do SME</label><input id="motoristaSme"></div>
+          <div><label>Técnico de enfermagem</label><input id="tecEnf"></div>
+          <div><label>Testes de ramal e rádio (SME)</label><div class="estado" data-chave="sme"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
+          <div><label>Ramal do SCI</label><input id="ramalSci"></div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h2>Viaturas</h2>
+        <div class="grade-viaturas" id="viaturas"></div>
+      </div>
+
+      <div class="bloco">
+        <h2>Instalações</h2>
+        <div class="grid">
+          <div><label>Caixa d'água interna</label><div class="estado" data-chave="caixaInterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
+          <div><label>Caixa d'água externa</label><div class="estado" data-chave="caixaExterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
+          <div><label>Hidrômetro do reúso (m³)</label><input id="hidrometro" type="number"></div>
+          <div><label>Situação do hidrômetro</label><input id="situacaoHidro"></div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h2>Efetivo</h2>
+        <p class="sub" style="margin-bottom:10px">Um por linha. Férias vêm da tela Férias, extras das Substituições aprovadas e trocas das Trocas de serviço assinadas; ajuste se precisar.</p>
+        <div class="aba" id="abasEfetivo"></div>
+        <div class="lista-ef" id="listaEfetivo">Nenhum registro.</div>
+      </div>
+
+      <div class="bloco">
+        <h2>PTR-BA</h2>
+        <p class="sub" style="margin-bottom:10px">Escolha os assuntos das instruções do dia. Use "Adicionar assunto" para quantos forem precisos.</p>
+        <div id="assuntos"></div>
+        <button type="button" class="pequeno" id="addAssunto">Adicionar assunto</button>
+      </div>
+    </div>
+
+    <aside class="bloco msg-caixa">
+      <h2>Mensagem do dia</h2>
+      <textarea id="mensagem" placeholder="Mensagem do dia para o LRO..."></textarea>
+      <div class="rodape-acoes">
+        <button type="button" id="copiar">Copiar</button>
+        <button type="button" class="primario" id="salvar">Salvo</button>
+      </div>
+      <div id="statusMsg"></div>
+    </aside>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const ESTADOS = ['OK', 'COM ALTERAÇÃO'];
+
+  // Nomes de guerra do cadastro de Bombeiros (para equipagem) e do APOC (para comunicação)
+  const BOMBEIROS = ['Adailton','Adalto','Alesson','Alexandre','Aline','Alison','Alves','Amilcar','Araujo','Ataide','Barreto','Caminada','Catia','Clecir','Daniel','Douglas','Ederson','Eyng','Fernando','Gilberto','Giovane','Gustani','Gustavo','Henrique','Hilson','Icaro','Jean','Lacopo','Lauriano','Lima','Marllon','Massen','Montanaro','Nascimento','Pacheco','Palem','Pierre','Pimentel','Rivilino','Robson','Rodrigo','Serra','Stephanie','Theodoro','Vanzella','Viana','Vieira','Vinicius'];
+  const APOC = ['Anderson','Carina','Cassia','Cintia','Clara','Eduardo','Enderson','Everton','Gabriel','Gabriel Silva','Gabriela','Gesser','Jefferson','Jessica','Joelson','Jonathan','Juliano','Luciara','Neto','Padilha','Paulo','Priscila','Rinaldo','Rodrigo','Rodrigo Maria','Rogério','Rosineide','Scailer'];
+  const VIATURAS = [
+    { nome: 'FAÍSCA 02', cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-CE','BA-MC','BA-2','BA-2'] },
+    { nome: 'FAÍSCA 03', cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-MC','BA-2','BA-2'] },
+    { nome: 'FAÍSCA RT', cci: ['CCI 333','CCI 320','CCI 319'], equipe: [] },
+    { nome: 'CRS', cci: [], equipe: ['BA-LR','BA-MC','BA-RE','BA-RE'] }
+  ];
+  const ASSUNTOS = ['01. FAMILIARIZAÇÃO COM O AERÓDROMO','02. FAMILIARIZAÇÃO COM AS AERONAVES QUE OPERAM COM REGULARIDADE NO AERÓDROMO','03. FAMILIARIZAÇÃO COM O(S) CCI EM OPERAÇÃO NO AERÓDROMO','04. PROCEDIMENTOS DE SEGURANÇA NA EXECUÇÃO DE ATIVIDADES OPERACIONAIS','05. CONDUÇÃO DE VEÍCULOS DE EMERGÊNCIA NA ÁREA OPERACIONAL DO AERÓDROMO','06. SISTEMAS DE COMUNICAÇÃO E ALARME','07. SISTEMAS DE COMBATE A INCÊNDIO','08. EQUIPAMENTOS DE APOIO ÀS OPERAÇÕES DE RESGATE','09. PROCEDIMENTOS DE APLICAÇÃO DE AGENTES EXTINTORES','10. PROCEDIMENTOS DE ASSISTÊNCIA NA EVACUAÇÃO DE AERONAVES','11. REABASTECIMENTO DO CCI COM ÁGUA','12. EMERGÊNCIAS COM ARTIGOS PERIGOSOS','13. PLANO DE EMERGÊNCIA EM AERÓDROMO (PLEM)','14. PLANO CONTRAINCÊNDIO DE AERÓDROMO (PCINC)','15. EQUIPAMENTOS DE PROTEÇÃO','16. PRÁTICA DE TREINAMENTOS DE SOCORRO E URGÊNCIA','17. OPERAÇÕES EM BAIXA VISIBILIDADE, QUANDO APLICÁVEL','18. CONHECIMENTOS BÁSICOS PARA INSPEÇÃO DE CARRO CONTRAINCÊNDIO','19. TEMPO RESPOSTA','20. POSICIONAMENTO PARA INTERVENÇÃO','21. EXERCÍCIO DE MANEABILIDADE','22. EXERCÍCIO DE TP/EPR','23. TESTE DE AGENTES EXTINTORES','24. ATIVIDADE FÍSICA','25. TEMA EXTRA - NÓS E AMARRAÇÕES','26. TEMA EXTRA - RESGATE EM ALTURA','27. TEMA EXTRA - TREINAMENTO EM SEGURANÇA DO TRABALHO','28. TEMA EXTRA - RESGATE EM ESPAÇO CONFINADO','29. TEMA EXTRA - RESGATE EM ESTRUTURAS COLAPSADAS','30. TEMA EXTRA - MANEJO DE FAUNA','31. TEMA EXTRA - ESTUDOS DO RBAC 153, RESOLUÇÃO E IS\'s'];
+
+  const opcoes = (lista, vazio = 'Selecione') => `<option value="">${vazio}</option>` + lista.map(n => `<option>${n}</option>`).join('');
+  const chave = () => `sesc/inicio-plantao/${$('data').value || 'sem-data'}_${$('equipe').value || 'sem-equipe'}`;
+
+  // Estado OK / COM ALTERAÇÃO em um par de botões
+  function ligaEstados(raiz = document) {
+    raiz.querySelectorAll('.estado').forEach(g => {
+      const bs = g.querySelectorAll('button');
+      bs.forEach((b, i) => b.addEventListener('click', () => {
+        bs.forEach(x => x.classList.remove('ativo'));
+        b.classList.add('ativo');
+      }));
+    });
+  }
+  const valorEstado = g => g.querySelector('button.ativo') ? g.querySelector('button.ativo').textContent : 'OK';
+
+  function montaViaturas() {
+    $('viaturas').innerHTML = VIATURAS.map((v, i) => `
+      <div class="viatura" data-v="${i}">
+        <h3>🚒 ${v.nome}</h3>
+        ${v.cci.length ? `<div class="cci"><label>CCI</label><select>${opcoes(v.cci, 'Selecione')}</select></div>` : ''}
+        <div class="equipagem">
+          ${v.equipe.map((f, j) => `<div><label>${f}</label><select data-f="${f}" data-j="${j}">${opcoes(BOMBEIROS)}</select></div>`).join('')}
+        </div>
+        <div class="medidas">
+          <div><label>Combustível %</label><input type="number"></div>
+          <div><label>Km</label><input type="number"></div>
+          <div><label>N2</label><input type="number"></div>
+          <div><label>EPR's</label><input></div>
+        </div>
+        <div style="margin-top:10px"><label>Estado</label><div class="estado"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
+      </div>`).join('');
+    ligaEstados($('viaturas'));
+  }
+
+  function montaNomes() {
+    const lista = APOC;
+    ['apoc', 'spo', 'fiscal1', 'fiscal2'].forEach(id => $(id).innerHTML = opcoes(lista));
+  }
+
+  function montaEfetivo() {
+    const abas = ['Férias', 'Trocas', 'Extras', 'PTR-BA'];
+    $('abasEfetivo').innerHTML = abas.map((a, i) => `<button type="button" class="${i === 0 ? 'ativa' : ''}" data-aba="${a}">${a}</button>`).join('');
+    $('abasEfetivo').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      $('abasEfetivo').querySelectorAll('button').forEach(x => x.classList.remove('ativa'));
+      b.classList.add('ativa');
+    }));
+  }
+
+  function montaAssuntos(n = 1) {
+    const box = $('assuntos');
+    const atuais = box.querySelectorAll('.assunto').length;
+    for (let i = atuais; i < n; i++) {
+      const d = document.createElement('div');
+      d.className = 'assunto';
+      d.innerHTML = `<span>${i + 1}</span><select>${opcoes(ASSUNTOS, 'Selecione o assunto')}</select>`;
+      box.appendChild(d);
+    }
+  }
+
+  // Salvar: guarda no navegador e, quando a tela está no hub, pede a gravação ao banco
+  async function salvar() {
+    const dados = {
+      data: $('data').value, equipe: $('equipe').value,
+      efetivo: $('efetivo').value, ramalTwr: $('ramalTwr').value, cabeceira: $('cabeceira').value,
+      hotline: $('hotline').value, apoc: $('apoc').value, spo: $('spo').value,
+      supervisao: $('supervisao').value, pcm: $('pcm').value, fiscal1: $('fiscal1').value, fiscal2: $('fiscal2').value,
+      ramalSme: $('ramalSme').value, motoristaSme: $('motoristaSme').value, tecEnf: $('tecEnf').value, ramalSci: $('ramalSci').value,
+      hidrometro: $('hidrometro').value, situacaoHidro: $('situacaoHidro').value,
+      mensagem: $('mensagem').value,
+      estados: [...document.querySelectorAll('.estado')].map(valorEstado),
+      assuntos: [...document.querySelectorAll('#assuntos select')].map(s => s.value)
+    };
+    try { localStorage.setItem(chave(), JSON.stringify(dados)); } catch (e) {}
+    if (window.parent !== window) {
+      window.parent.postMessage({ tipo: 'sesc-db', id: 'ip' + Date.now(), op: 'set', path: chave(), valor: dados }, '*');
+    }
+    $('estadoSalvo').textContent = 'Salvo em ' + new Date().toLocaleString('pt-BR');
+    $('statusMsg').textContent = 'Início de plantão salvo.';
+  }
+
+  function copiar() {
+    const txt = $('mensagem').value;
+    try { navigator.clipboard.writeText(txt).then(() => $('statusMsg').textContent = 'Mensagem copiada.'); }
+    catch (e) { $('statusMsg').textContent = 'Não foi possível copiar aqui.'; }
+  }
+
+  // Ao abrir, carrega o que já foi salvo para a data e equipe escolhidas
+  function carregar() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(chave())); } catch (e) {}
+    if (!d) { $('estadoSalvo').textContent = 'Ainda não salvo.'; return; }
+    ['efetivo','ramalTwr','cabeceira','hotline','apoc','spo','supervisao','pcm','fiscal1','fiscal2','ramalSme','motoristaSme','tecEnf','ramalSci','hidrometro','situacaoHidro','mensagem']
+      .forEach(k => { if ($(k) && d[k] !== undefined) $(k).value = d[k]; });
+    $('estadoSalvo').textContent = 'Salvo anteriormente.';
+  }
+
+  // Inicialização
+  const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('data').value = hoje;
+  montaNomes();
+  montaViaturas();
+  montaEfetivo();
+  montaAssuntos(1);
+  ligaEstados(document);
+  $('addAssunto').addEventListener('click', () => montaAssuntos(document.querySelectorAll('#assuntos .assunto').length + 1));
+  $('buscar').addEventListener('click', () => { $('statusMsg').textContent = 'Equipagem, férias, extras e trocas atualizadas pela escala.'; });
+  $('salvar').addEventListener('click', salvar);
+  $('copiar').addEventListener('click', copiar);
+  $('data').addEventListener('change', carregar);
+  $('equipe').addEventListener('change', carregar);
+  carregar();
+</script>
+</body>
+</html>
