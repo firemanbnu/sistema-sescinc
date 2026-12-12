@@ -329,6 +329,40 @@
   const form = $('#form');
   const fotoInput = $('#foto'); // guardado antes de qualquer limpeza da área da foto
 
+  // Banco: lê e grava a lista de bombeiros (chave sesc/bombeiros). Fora do quadro, usa o navegador como reserva.
+  const CHAVE_BOMBEIROS = 'sesc/bombeiros';
+  const pedidosBanco = {};
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.tipo !== 'sesc-db-resp') return;
+    const p = pedidosBanco[d.id];
+    if (!p) return;
+    delete pedidosBanco[d.id];
+    d.ok ? p.res(d) : p.rej(new Error(d.erro || 'falha'));
+  });
+  function pedirBanco(op, path, valor) {
+    return new Promise((res, rej) => {
+      const id = Math.random().toString(36).slice(2);
+      pedidosBanco[id] = { res, rej };
+      window.parent.postMessage({ tipo: 'sesc-db', id, op, path, valor }, '*');
+      setTimeout(() => { if (pedidosBanco[id]) { delete pedidosBanco[id]; rej(new Error('tempo esgotado')); } }, 8000);
+    });
+  }
+  async function lerBombeiros() {
+    if (window.parent === window) {
+      try { return JSON.parse(localStorage.getItem('sesc-bombeiros')); } catch (e) { return null; }
+    }
+    const r = await pedirBanco('get', CHAVE_BOMBEIROS);
+    return r.valor ?? null;
+  }
+  async function gravarBombeiros() {
+    if (window.parent === window) {
+      try { localStorage.setItem('sesc-bombeiros', JSON.stringify(bombeiros)); } catch (e) {}
+      return;
+    }
+    await pedirBanco('set', CHAVE_BOMBEIROS, bombeiros);
+  }
+
   // Dados dos bombeiros já cadastrados (vindos do vídeo do sistema atual). Editar altera apenas nesta sessão.
   let bombeiros = [
     { id: 1, matricula: 'MMS 3847', nome: 'Adailton Araújo de Jesus', nomeGuerra: 'Adailton', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
@@ -586,22 +620,26 @@
       cnh: $('#possuiCnh').checked ? { numero: $('#cnhNumero').value, categoria: $('#cnhCategoria').value, validade: $('#cnhValidade').value } : null,
       cursos
     };
-    status.className = 'ok';
-    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Cadastro validado nesta sessão.') +
-      ' A gravação no banco será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
     desenharLista();
+    status.className = 'ok';
+    status.textContent = edicao ? 'Alteração salva.' : 'Cadastro salvo.';
+    gravarBombeiros().catch(() => {
+      status.className = 'erro';
+      status.textContent = 'Não foi possível gravar no banco. Tente de novo.';
+    });
   });
 
   // ===== Excluir =====
   $('#excluir').addEventListener('click', () => {
     const b = bombeiros.find(x => x.id === editandoId);
     if (!b) return;
-    if (!confirm(`Excluir ${b.nome} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    if (!confirm(`Excluir ${b.nome} da lista? Esta ação não pode ser desfeita.`)) return;
     bombeiros = bombeiros.filter(x => x.id !== editandoId);
+    gravarBombeiros().catch(() => {});
     modoEdicao(null);
     mostrarAba('lista');
     $('#status').className = 'ok';
-    $('#status').textContent = `${b.nome} foi excluído da lista desta sessão.`;
+    $('#status').textContent = `${b.nome} foi excluído da lista.`;
   });
 
   // ===== Cancelar =====
@@ -625,6 +663,14 @@
       if (btn.dataset.aba === 'cadastro') modoEdicao(null);
       mostrarAba(btn.dataset.aba);
     }));
+
+  // Carrega a lista salva; na primeira vez, grava a lista inicial no banco
+  lerBombeiros().then(salva => {
+    if (Array.isArray(salva)) bombeiros = salva;
+    else gravarBombeiros().catch(() => {});
+    proximoId = bombeiros.reduce((m, b) => Math.max(m, b.id), 0) + 1;
+    desenharLista();
+  }).catch(() => {});
 
   modoEdicao(null);
   mostrarAba('lista');

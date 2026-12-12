@@ -50,7 +50,7 @@
     </div>
   </section>
 
-  <section class="aba-conteudo" id="bombeiros"><div class="bloco vazio">Lista de bombeiros para férias.</div></section>
+  <section class="aba-conteudo" id="bombeiros"><div class="bloco vazio" id="lista-bombeiros">Carregando bombeiros...</div></section>
   <section class="aba-conteudo" id="aprovacoes"><div class="bloco vazio">Nenhuma solicitação de férias aguardando aprovação.</div></section>
   <section class="aba-conteudo" id="escala-geral"><div class="bloco vazio">Escala geral de férias.</div></section>
   <section class="aba-conteudo" id="escala-anual"><div class="bloco vazio">Escala anual de férias.</div></section>
@@ -67,6 +67,56 @@
   </section>
 </main>
 <script>
+  // Banco: lê e grava a lista de bombeiros (chave sesc/bombeiros). Fora do quadro, usa o navegador como reserva.
+  const CHAVE_BOMBEIROS = 'sesc/bombeiros';
+  const pedidosBanco = {};
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.tipo !== 'sesc-db-resp') return;
+    const p = pedidosBanco[d.id];
+    if (!p) return;
+    delete pedidosBanco[d.id];
+    d.ok ? p.res(d) : p.rej(new Error(d.erro || 'falha'));
+  });
+  function pedirBanco(op, path, valor) {
+    return new Promise((res, rej) => {
+      const id = Math.random().toString(36).slice(2);
+      pedidosBanco[id] = { res, rej };
+      window.parent.postMessage({ tipo: 'sesc-db', id, op, path, valor }, '*');
+      setTimeout(() => { if (pedidosBanco[id]) { delete pedidosBanco[id]; rej(new Error('tempo esgotado')); } }, 8000);
+    });
+  }
+  async function lerBombeiros() {
+    if (window.parent === window) {
+      try { return JSON.parse(localStorage.getItem('sesc-bombeiros')); } catch (e) { return null; }
+    }
+    const r = await pedirBanco('get', CHAVE_BOMBEIROS);
+    return r.valor ?? null;
+  }
+  // Os bombeiros vêm do cadastro de Bombeiros (mesma lista salva no banco)
+  lerBombeiros().then(lista => {
+    const ordenados = (Array.isArray(lista) ? lista : []).slice().sort((a, b) => a.nome.localeCompare(b.nome));
+    const sel = document.getElementById('fBombeiro');
+    ordenados.forEach(b => {
+      const o = document.createElement('option');
+      o.value = b.id;
+      o.textContent = `${b.nome} (${b.equipe})`;
+      sel.appendChild(o);
+    });
+    const bloco = document.getElementById('lista-bombeiros');
+    if (!ordenados.length) { bloco.textContent = 'Nenhum bombeiro cadastrado. Cadastre em Cadastro › Bombeiros.'; return; }
+    bloco.className = 'bloco';
+    bloco.textContent = '';
+    ordenados.forEach(b => {
+      const linha = document.createElement('div');
+      linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
+      linha.textContent = `${b.nome} · ${b.nomeGuerra || ''} · ${(b.cargo || '').split('|').join(' - ')} · ${b.equipe}`;
+      bloco.appendChild(linha);
+    });
+  }).catch(() => {
+    document.getElementById('lista-bombeiros').textContent = 'Não foi possível carregar os bombeiros.';
+  });
+
   document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
     document.querySelectorAll('.aba-conteudo').forEach(x => x.classList.remove('ativa'));
