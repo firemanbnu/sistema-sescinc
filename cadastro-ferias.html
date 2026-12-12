@@ -201,47 +201,6 @@
       return;
     }
 
-    const ferist = bombeirosCadastrados.filter(b => b.equipe === 'Ferista').sort(porNome);
-    const equipesMes = feristasMes[mesQuadro] || {};
-
-    // Painel: em qual equipe cada ferista trabalha neste mês
-    if (ferist.length) {
-      const painel = document.createElement('div');
-      painel.style.cssText = 'border:1px dashed var(--borda);border-radius:12px;padding:12px 14px;margin-bottom:16px';
-      const t = document.createElement('div');
-      t.style.cssText = 'font-weight:600;margin-bottom:10px';
-      t.textContent = `Feristas em ${mesBR(mesQuadro)}: equipe em que trabalham`;
-      painel.appendChild(t);
-      const grid = document.createElement('div');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px';
-      ferist.forEach(b => {
-        const celula = document.createElement('div');
-        celula.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:space-between';
-        const nome = document.createElement('span');
-        nome.textContent = b.nomeGuerra || b.nome;
-        const sel = document.createElement('select');
-        sel.style.cssText = 'width:auto;padding:5px 8px';
-        ['', 'Alfa', 'Bravo', 'Charlie', 'Delta'].forEach(eq => {
-          const o = document.createElement('option');
-          o.value = eq;
-          o.textContent = eq || 'Sem equipe';
-          sel.appendChild(o);
-        });
-        sel.value = equipesMes[String(b.id)] || '';
-        sel.addEventListener('change', () => {
-          const mes = { ...(feristasMes[mesQuadro] || {}) };
-          if (sel.value) mes[String(b.id)] = sel.value; else delete mes[String(b.id)];
-          feristasMes = { ...feristasMes, [mesQuadro]: mes };
-          gravarFeristas().catch(() => {});
-          renderQuadro();
-        });
-        celula.append(nome, sel);
-        grid.appendChild(celula);
-      });
-      painel.appendChild(grid);
-      box.appendChild(painel);
-    }
-
     const hoje = new Date().toISOString().slice(0, 10);
     const ativas = feriasSalvas.filter(f => f.inicio <= hoje && f.fim >= hoje);
     const deFerias = new Set(ativas.map(f => String(f.bombeiroId)));
@@ -257,7 +216,7 @@
     const grade = document.createElement('div');
     grade.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px';
     [...equipes, ...outras].forEach(eq => {
-      const doQuadroMes = ferist.filter(b => equipesMes[String(b.id)] === eq);
+      const doQuadroMes = [];
       const membros = bombeirosCadastrados
         .filter(b => b.equipe === eq)
         .sort((a, b) => ordemCargo(a) - ordemCargo(b) || porNome(a, b));
@@ -297,7 +256,6 @@
         const id = String(b.id);
         const marcas = [];
         if (deFerias.has(id)) marcas.push([tipoAtivo[id] === 'atestado' ? 'de atestado' : 'de férias', '#f59e0b']);
-        if (b.equipe === 'Ferista' && equipesMes[id] === eq) marcas.push(['ferista', '#8fb8ff']);
         ativas.forEach(f => {
           if (f.substituto && String(f.substituto.id) === id) marcas.push([`substituindo ${f.nome}`, '#8fb8ff']);
           if (f.substitutoDoSubstituto && String(f.substitutoDoSubstituto.id) === id) marcas.push([`substituindo ${f.substituto.nome}`, '#8fb8ff']);
@@ -425,7 +383,6 @@
     document.getElementById('fFim').value = ini ? somaDias(ini, 29) : '';
   });
   lerFerias().then(l => { feriasSalvas = l; desenharFerias(); renderQuadro(); }).catch(() => desenharFerias());
-  lerFeristas().then(f => { feristasMes = f; renderQuadro(); }).catch(() => {});
 
   document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
