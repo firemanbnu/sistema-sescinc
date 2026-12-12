@@ -117,10 +117,6 @@
         <option value="Delta">Delta</option>
       </select>
     </div>
-    <div style="grid-column: span 2">
-      <label for="mensalChefe">Chefe de Equipe - SCI NVT <span class="req">*</span></label>
-      <select id="mensalChefe"></select>
-    </div>
   </div>
 
   <div class="sec">Guarnições</div>
@@ -455,14 +451,10 @@
     renderReflexosMensal(eq);
     const box = $('#mensalGuarnicoes');
     if (!eq) {
-      $('#mensalChefe').innerHTML = '<option value="">— selecione a equipe —</option>';
       box.innerHTML = '';
       return;
     }
     const dados = rascunho[eq] || { chefeId: null, membros: [] };
-    // Chefe de equipe (BA-CE) vem preenchido, só sem escala salva
-    const chefePadrao = (cadastroEquipe(eq).find(p => p.funcao === 'BA-CE') || {}).id || null;
-    $('#mensalChefe').innerHTML = opcoesNome(eq, rascunho[eq] ? dados.chefeId : chefePadrao, true);
     const salvo = !!rascunho[eq];
     // BA-CE e BA-LR vêm preenchidos com o bombeiro da equipe que tem essa função no cadastro (só sem escala salva)
     const padrao = f => {
@@ -489,7 +481,6 @@
 
   function guardaEquipeMensal() {
     if (!equipeAtual) return;
-    const chefeId = +$('#mensalChefe').value || null;
     // Quem está substituído continua salvo na escala base; o substituto só aparece no lugar dele
     const membros = [...document.querySelectorAll('.slot-m')]
       .map(s => {
@@ -498,6 +489,8 @@
         return { id, funcao: s.dataset.funcao };
       })
       .filter(m => m.id);
+    // Chefe de equipe é a função BA-CE: o bombeiro escolhido no BA-CE é o chefe
+    const chefeId = (membros.find(m => m.funcao === 'BA-CE') || {}).id || null;
     rascunho[equipeAtual] = { chefeId, membros };
   }
 
@@ -787,8 +780,8 @@
     marcar($('#turno'), !!turnoSel());
     marcar($('#chefe'), !!$('#chefe').dataset.pid);
     document.querySelectorAll('.slot-sel').forEach(s => marcar(s, !!s.value));
-    // O posto BA-CE repete o chefe de propósito; só os demais postos entram na checagem de repetidos
-    const ids = [$('#chefe').dataset.pid, ...[...document.querySelectorAll('.slot-sel:not([data-funcao="BA-CE"])')].map(s => s.value)].filter(Boolean);
+    // BA-CE é o chefe de equipe (mesma função): não entra na checagem de repetidos, só os demais postos
+    const ids = [...document.querySelectorAll('.slot-sel:not([data-funcao="BA-CE"])')].map(s => s.value).filter(Boolean);
     if (new Set(ids).size !== ids.length) {
       ok = false;
       mostraStatus($('#status'), 'erro', 'Há bombeiro repetido na escala. Cada pessoa deve aparecer uma só vez.');
