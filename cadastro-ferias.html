@@ -272,6 +272,8 @@
     await pedirBanco('set', CHAVE_FERIAS, feriasSalvas);
   }
   const dataBR = s => { const [a, m, d] = s.split('-'); return `${d}/${m}/${a}`; };
+  let editandoFeriasId = null;
+  const estiloBotao = cor => `background:transparent;border:1px solid ${cor};color:${cor};border-radius:7px;padding:4px 10px;font:inherit;font-size:.78rem;cursor:pointer`;
   function desenharFerias() {
     const box = document.getElementById('lista-ferias');
     box.textContent = '';
@@ -282,26 +284,115 @@
     if (!feriasSalvas.length) {
       const vazio = document.createElement('div');
       vazio.className = 'vazio';
-      vazio.textContent = 'Nenhuma férias cadastrada.';
+      vazio.textContent = 'Nenhum lançamento cadastrado.';
       box.appendChild(vazio);
       return;
     }
     feriasSalvas.slice().sort((a, b) => a.inicio.localeCompare(b.inicio)).forEach(f => {
       const linha = document.createElement('div');
-      linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
+      linha.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--borda)';
+      const texto = document.createElement('div');
       const sub = f.substituto ? ` · substituto: ${f.substituto.nome}` : '';
       const subSub = f.substitutoDoSubstituto ? ` · substituto do substituto: ${f.substitutoDoSubstituto.nome}` : '';
       const rotulo = f.tipo === 'atestado' ? 'Atestado' : 'Férias';
-      linha.textContent = `${rotulo} · ${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${sub}${subSub}`;
+      texto.textContent = `${rotulo} · ${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${sub}${subSub}`;
       if (f.obs) {
         const o = document.createElement('span');
         o.style.color = '#39ff14';
         o.textContent = ' · ' + f.obs;
-        linha.appendChild(o);
+        texto.appendChild(o);
       }
+      const botoes = document.createElement('div');
+      botoes.style.cssText = 'display:flex;gap:6px;flex-shrink:0';
+      const editar = document.createElement('button');
+      editar.type = 'button';
+      editar.textContent = 'Editar';
+      editar.style.cssText = estiloBotao('#3b82f6');
+      editar.addEventListener('click', () => editarFerias(f.id));
+      const excluir = document.createElement('button');
+      excluir.type = 'button';
+      excluir.textContent = 'Excluir';
+      excluir.style.cssText = estiloBotao('#ef4444');
+      excluir.addEventListener('click', () => {
+        if (excluir.dataset.confirmar !== '1') {
+          excluir.dataset.confirmar = '1';
+          excluir.textContent = 'Confirmar?';
+          setTimeout(() => { if (excluir.isConnected) { excluir.dataset.confirmar = ''; excluir.textContent = 'Excluir'; } }, 4000);
+          return;
+        }
+        excluirFerias(f.id);
+      });
+      botoes.append(editar, excluir);
+      linha.append(texto, botoes);
       box.appendChild(linha);
     });
   }
+
+  function limparFormulario() {
+    editandoFeriasId = null;
+    document.getElementById('fTipo').value = 'ferias';
+    document.getElementById('fBombeiro').value = '';
+    document.getElementById('fInicio').value = '';
+    atualizaTipo();
+    document.getElementById('fFim').value = '';
+    document.getElementById('fObs').value = '';
+    document.getElementById('fSubstituto').value = '';
+    atualizaSubSubstituto();
+    document.getElementById('fSubSubstituto').value = '';
+    document.getElementById('btn-cadastrar-ferias').textContent = 'Cadastrar férias';
+    const c = document.getElementById('btn-cancelar-edicao');
+    if (c) c.remove();
+  }
+
+  function editarFerias(id) {
+    const f = feriasSalvas.find(x => x.id === id);
+    if (!f) return;
+    editandoFeriasId = id;
+    document.getElementById('fTipo').value = f.tipo || 'ferias';
+    document.getElementById('fBombeiro').value = f.bombeiroId;
+    document.getElementById('fInicio').value = f.inicio;
+    atualizaTipo();
+    document.getElementById('fFim').value = f.fim;
+    document.getElementById('fObs').value = f.obs || '';
+    document.getElementById('fSubstituto').value = f.substituto ? String(f.substituto.id) : '';
+    atualizaSubSubstituto();
+    document.getElementById('fSubSubstituto').value = f.substitutoDoSubstituto ? String(f.substitutoDoSubstituto.id) : '';
+    document.getElementById('btn-cadastrar-ferias').textContent = 'Salvar alterações';
+    if (!document.getElementById('btn-cancelar-edicao')) {
+      const c = document.createElement('button');
+      c.id = 'btn-cancelar-edicao';
+      c.type = 'button';
+      c.textContent = 'Cancelar edição';
+      c.style.cssText = estiloBotao('#8d99a8') + ';margin-left:8px';
+      c.addEventListener('click', () => { limparFormulario(); document.getElementById('status-ferias').textContent = ''; });
+      document.getElementById('btn-cadastrar-ferias').after(c);
+    }
+    document.querySelector('.abas button[data-aba="cadastrar"]').click();
+    document.getElementById('status-ferias').textContent = `Editando lançamento de ${f.nome}.`;
+    document.getElementById('status-ferias').className = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function excluirFerias(id) {
+    const st = document.getElementById('status-ferias');
+    const anterior = feriasSalvas;
+    feriasSalvas = feriasSalvas.filter(f => f.id !== id);
+    try {
+      await gravarFerias();
+    } catch (e) {
+      feriasSalvas = anterior;
+      st.className = 'erro';
+      st.textContent = 'Não foi possível excluir no banco. Tente de novo.';
+      desenharFerias();
+      return;
+    }
+    if (editandoFeriasId === id) limparFormulario();
+    st.className = 'ok';
+    st.textContent = 'Lançamento excluído.';
+    desenharFerias();
+    renderQuadro();
+  }
+
   document.getElementById('btn-cadastrar-ferias').addEventListener('click', async () => {
     const st = document.getElementById('status-ferias');
     const erro = msg => { st.className = 'erro'; st.textContent = msg; };
@@ -312,44 +403,44 @@
     if (!sel.value) return erro('Selecione o bombeiro.');
     if (!ini || !fim) return erro('Informe a data inicial e a data final.');
     if (fim < ini) return erro('A data final não pode ser antes da inicial.');
-    if (feriasSalvas.some(f => f.bombeiroId === sel.value && f.inicio <= fim && f.fim >= ini)) {
-      return erro('Já existe férias cadastradas para este bombeiro nesse período.');
-    }
-    const nome = sel.options[sel.selectedIndex].dataset.nome;
-    const equipe = sel.options[sel.selectedIndex].dataset.equipe;
     const titular = bombeirosCadastrados.find(b => String(b.id) === sel.value);
     const subId = document.getElementById('fSubstituto').value;
     const subSubId = document.getElementById('fSubSubstituto').value;
     const sub = bombeirosCadastrados.find(b => String(b.id) === subId);
     const mesmaEquipe = !!sub && sub.equipe === titular.equipe;
     const subSub = mesmaEquipe ? bombeirosCadastrados.find(b => String(b.id) === subSubId) : null;
+    if (feriasSalvas.some(f => f.id !== editandoFeriasId && f.bombeiroId === sel.value && f.inicio <= fim && f.fim >= ini)) {
+      return erro('Já existe lançamento para este bombeiro nesse período.');
+    }
     if (sub && subId === sel.value) return erro('O substituto não pode ser o próprio bombeiro de férias.');
     if (mesmaEquipe && !subSub) return erro('O substituto é da mesma equipe. Informe quem substituirá o substituto.');
     if (subSub && (subSubId === sel.value || subSubId === subId)) return erro('Escolha pessoas diferentes para os substitutos.');
-    feriasSalvas.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      tipo: tipoAtual(), bombeiroId: sel.value, nome, equipe, inicio: ini, fim, obs, cadastradoEm: new Date().toISOString(),
+    const ehAtestado = tipoAtual() === 'atestado';
+    const registro = {
+      id: editandoFeriasId || Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      tipo: tipoAtual(), bombeiroId: sel.value, nome: titular.nome, equipe: titular.equipe,
+      inicio: ini, fim, obs, cadastradoEm: new Date().toISOString(),
       substituto: sub ? { id: String(sub.id), nome: sub.nome, equipe: sub.equipe } : null,
       substitutoDoSubstituto: subSub ? { id: String(subSub.id), nome: subSub.nome, equipe: subSub.equipe } : null
-    });
+    };
+    const anterior = feriasSalvas;
+    feriasSalvas = editandoFeriasId
+      ? feriasSalvas.map(f => (f.id === editandoFeriasId ? registro : f))
+      : [...feriasSalvas, registro];
     try {
       await gravarFerias();
     } catch (e) {
-      feriasSalvas.pop();
+      feriasSalvas = anterior;
       return erro('Não foi possível gravar no banco. Tente de novo.');
     }
+    const acao = editandoFeriasId ? 'atualizado' : 'cadastrado';
+    limparFormulario();
     st.className = 'ok';
-    const ehAtestado = tipoAtual() === 'atestado';
-    st.textContent = `${ehAtestado ? 'Atestado' : 'Férias'} de ${nome} cadastrado: ${dataBR(ini)} a ${dataBR(fim)}${ehAtestado ? '' : ' (30 dias)'}.${sub ? ' Substituto: ' + sub.nome + '.' : ''}`;
-    sel.value = '';
-    document.getElementById('fSubstituto').value = '';
-    document.getElementById('fSubSubstituto').value = '';
-    atualizaSubSubstituto();
-    document.getElementById('fInicio').value = '';
-    document.getElementById('fFim').value = '';
-    document.getElementById('fObs').value = '';
+    st.textContent = `${ehAtestado ? 'Atestado' : 'Férias'} de ${titular.nome} ${acao}: ${dataBR(ini)} a ${dataBR(fim)}${ehAtestado ? '' : ' (30 dias)'}.${sub ? ' Substituto: ' + sub.nome + '.' : ''}`;
     desenharFerias();
+    renderQuadro();
   });
+
   // Período de gozo: 30 dias a contar do início (o dia inicial é o dia 1)
   const somaDias = (iso, n) => {
     const [a, m, d] = iso.split('-').map(Number);
