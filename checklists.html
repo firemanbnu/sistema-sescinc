@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checklists - SCI NVT</title>
+<meta name="claude:search" content="Checklists: modelos fixos do sistema (check list total das quinzenas, salas, CRS e CCI), contagem total, quinzenais e personalizados.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  h1 { font-size:1.2rem; margin:0 0 14px; color:var(--acento2); }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:14px; }
+  @media (max-width:700px){ .cards { grid-template-columns:1fr; } }
+  .card { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .card b { font-size:1.4rem; display:block; }
+  .card span { color:var(--sec); font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .bloco h2 { font-size:.82rem; text-transform:uppercase; letter-spacing:.06em; color:var(--acento2); margin:0 0 10px; }
+  .lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; }
+  .lista div { background:var(--field); border:1px solid var(--borda); border-radius:8px; padding:9px 11px; font-size:.84rem; }
+  .meses { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+  @media (max-width:700px){ .meses { grid-template-columns:repeat(3,1fr); } }
+  .meses button, .anos button, .filtros button { border:1px solid var(--borda); background:transparent; color:var(--sec); border-radius:8px; padding:7px 6px; cursor:pointer; font:inherit; font-size:.8rem; }
+  .anos, .filtros { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .filtros button { border-radius:999px; padding:6px 14px; }
+  button.ativa { background:rgba(59,130,246,.18); border-color:var(--acento); color:var(--acento2); }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button.primario { background:var(--acento); border:1px solid var(--acento); color:#fff; border-radius:8px; padding:8px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button.secundario { border:1px solid var(--borda); background:transparent; color:var(--texto); border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Checklists</h1>
+  <div class="cards">
+    <div class="card"><b>0</b><span>Total</span></div>
+    <div class="card"><b>0</b><span>Quinzenais</span></div>
+    <div class="card"><b>0</b><span>Personalizados</span></div>
+  </div>
+
+  <div class="bloco">
+    <h2>Check list total · Modelo fixo do sistema</h2>
+    <div class="lista">
+      <div>CHECK LIST TOTAL - 1ª QUINZENA<br><small style="color:var(--sec)">Todos os checklists em um único documento</small></div>
+      <div>CHECK LIST TOTAL - 2ª QUINZENA<br><small style="color:var(--sec)">Todos os checklists em um único documento</small></div>
+    </div>
+    <div class="acoes"><button type="button" class="secundario">Editar documento do check list total</button></div>
+  </div>
+
+  <div class="bloco">
+    <h2>Modelos de checklist</h2>
+    <div class="lista">
+      <div>SALA DE OBSERVAÇÃO - OC</div>
+      <div>CRS - SUPERESTRUTURA</div>
+      <div>CRS - EQUIPAMENTOS</div>
+      <div>CCI 319 - SUPERESTRUTURA</div>
+      <div>CCI 319 - EQUIPAMENTOS</div>
+      <div>CCI 320 - SUPERESTRUTURA</div>
+      <div>CCI 320 - EQUIPAMENTOS</div>
+      <div>CCI 333 - SUPERESTRUTURA</div>
+      <div>CCI 333 - EQUIPAMENTOS</div>
+    </div>
+    <div class="acoes"><button type="button" class="secundario">Editar modelo</button></div>
+  </div>
+
+  <div class="bloco">
+    <h2>Mês</h2>
+    <div class="meses" id="meses"></div>
+    <div class="anos" id="anos"></div>
+    <div class="filtros">
+      <button type="button" class="ativa">Todos</button>
+      <button type="button">Quinzenais</button>
+      <button type="button">Personalizados</button>
+      <button type="button" class="primario" style="margin-left:auto">Novo Checklist</button>
+    </div>
+  </div>
+</main>
+<script>
+  const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const ANOS = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
+  const marcar = (box, b) => { box.querySelectorAll('button').forEach(x => x.classList.remove('ativa')); b.classList.add('ativa'); };
+  const mBox = document.getElementById('meses');
+  MESES.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m; if (i === 11) b.classList.add('ativa'); b.addEventListener('click', () => marcar(mBox, b)); mBox.appendChild(b); });
+  const aBox = document.getElementById('anos');
+  ANOS.forEach((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a; if (i === 2) b.classList.add('ativa'); b.addEventListener('click', () => marcar(aBox, b)); aBox.appendChild(b); });
+</script>
+</body>
+</html>

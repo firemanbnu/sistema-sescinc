@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equipamentos - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 760px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; }
+  #aba-cadastro { order: -1; margin-bottom: 18px; }
+  .abas { display: flex; gap: 8px; margin-bottom: 14px; order: -2; }
+  .aba-btn { padding: 9px 18px; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  .aba-btn.ativa { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 18px; }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(12, 1fr); }
+  .c-6 { grid-column: span 6; }
+  .c-4 { grid-column: span 4; }
+  .c-3 { grid-column: span 3; }
+  .c-12 { grid-column: span 12; }
+  @media (max-width: 640px) { .c-6, .c-4, .c-3 { grid-column: span 12; } }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .upload {
+    border: 1px dashed var(--border); border-radius: 10px; background: var(--field); cursor: pointer;
+    padding: 18px; text-align: center; color: var(--muted); font-size: .85rem; position: relative;
+  }
+  .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload img { max-height: 120px; border-radius: 8px; display: block; margin: 0 auto; }
+  .uploads { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) { .uploads { grid-template-columns: 1fr; } }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .actions .esq { margin-right: auto; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  button.perigo { color: var(--danger); border-color: #5a2a2f; }
+  button:hover { filter: brightness(1.1); }
+  .oculto { display: none !important; }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+  .modo { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+  .modo b { color: var(--accent); }
+
+  /* Lista */
+  .lista { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .lista-topo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .lista-topo input { flex: 1; min-width: 200px; }
+  .contagem { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+  .tabela { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; background: var(--panel); }
+  tr:last-child td { border-bottom: 0; }
+  tr.linha { cursor: pointer; }
+  tr.linha:hover td { background: rgba(91,140,255,.08); }
+  tr.linha.ativa td { background: rgba(91,140,255,.16); }
+  .sem { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Cadastros · Equipamentos</header>
+<main>
+
+<div class="abas">
+  <button type="button" class="aba-btn ativa" data-aba="lista">Cadastrados</button>
+  <button type="button" class="aba-btn" data-aba="cadastro">Cadastrar</button>
+</div>
+<section class="lista" id="aba-lista">
+  <div class="lista-topo">
+    <input id="busca" placeholder="Pesquisar por nome, categoria, marca, modelo, série ou localização">
+    <button type="button" class="primary" id="btn-novo">+ Novo equipamento</button>
+  </div>
+  <p class="contagem" id="contagem"></p>
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Nome</th><th>Categoria</th><th>Marca / modelo</th><th>Status</th><th>Localização</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="contagem" style="margin:10px 0 0">Clique em um equipamento para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+</section>
+
+<section id="aba-cadastro" class="oculto">
+<form id="form" novalidate>
+  <h1 id="titulo">Novo Equipamento</h1>
+  <div class="grid">
+    <div class="c-6">
+      <label for="nome">Nome <span class="req">*</span></label>
+      <input id="nome" placeholder="Ex: Desencarcerador Hurst Jaws of Life" required>
+      <div class="err"></div>
+    </div>
+    <div class="c-6">
+      <label for="categoria">Categoria <span class="req">*</span></label>
+      <select id="categoria" required>
+        <option value="Desencarcerador Hidráulico / Bateria">Desencarcerador Hidráulico / Bateria</option>
+      </select>
+      <div class="err"></div>
+    </div>
+
+    <div class="c-12">
+      <label for="descricao">Descrição</label>
+      <textarea id="descricao" placeholder="Descrição do equipamento..."></textarea>
+    </div>
+
+    <div class="c-4">
+      <label for="marca">Marca</label>
+      <input id="marca" placeholder="Ex: Hurst, Holmatro">
+    </div>
+    <div class="c-4">
+      <label for="modelo">Modelo</label>
+      <input id="modelo" placeholder="Ex: eDRAULIC 5.0">
+    </div>
+    <div class="c-4">
+      <label for="serie">Nº Série</label>
+      <input id="serie">
+    </div>
+
+    <div class="c-4">
+      <label for="aquisicao">Data de Aquisição</label>
+      <input id="aquisicao" type="date">
+    </div>
+    <div class="c-4">
+      <label for="validade">Data de Validade</label>
+      <input id="validade" type="date">
+    </div>
+    <div class="c-4">
+      <label for="vidaUtil">Vida útil (meses)</label>
+      <input id="vidaUtil" type="number" min="0" placeholder="Ex: 60">
+    </div>
+
+    <div class="c-4">
+      <label for="status-eq">Status</label>
+      <select id="status-eq">
+        <option>Operacional</option>
+        <option>Em manutenção</option>
+        <option>Inoperante</option>
+        <option>Baixado</option>
+      </select>
+    </div>
+    <div class="c-4">
+      <label>Responsável</label>
+      <input readonly tabindex="-1" placeholder="Vincule pelo botão na listagem">
+    </div>
+    <div class="c-4">
+      <label for="localizacao">Localização</label>
+      <input id="localizacao" placeholder="Ex: CCI-01, Hangar">
+    </div>
+
+    <div class="c-12">
+      <label>Foto do equipamento</label>
+      <div class="uploads">
+        <label class="upload">
+          <span id="txtGaleria">⬆ Selecionar da galeria</span>
+          <input type="file" accept="image/*" data-preview="g">
+        </label>
+        <label class="upload">
+          <span>📷 Tirar foto</span>
+          <input type="file" accept="image/*" capture="environment" data-preview="c">
+        </label>
+      </div>
+    </div>
+
+    <div class="c-12">
+      <label for="obs">Observações</label>
+      <textarea id="obs" placeholder="Observações adicionais..."></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="perigo oculto esq" id="excluir">Excluir equipamento</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary" id="salvar">Criar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</section>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Equipamentos cadastrados. Começa vazio; os dados entram aqui quando forem enviados.
+  let registros = [];
+  let editandoId = null;
+  let proximoId = 1;
+
+  // Pré-visualização das fotos (galeria ou câmera)
+  document.querySelectorAll('input[type=file]').forEach(inp => {
+    inp.addEventListener('change', e => {
+      const file = e.target.files[0];
+      const box = inp.closest('.upload');
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        box.querySelectorAll('img').forEach(i => i.remove());
+        const img = new Image(); img.src = ev.target.result; box.prepend(img);
+        box.querySelector('span') && (box.querySelector('span').style.display = 'none');
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+
+  function valida() {
+    let ok = true;
+    form.querySelectorAll('[required]').forEach(el => {
+      const vazio = !el.value.trim();
+      el.classList.toggle('invalid', vazio);
+      el.closest('div').querySelector('.err').textContent = vazio ? 'Campo obrigatório' : '';
+      if (vazio) ok = false;
+    });
+    return ok;
+  }
+
+  function coletar() {
+    return {
+      nome: $('#nome').value.trim(),
+      categoria: $('#categoria').value,
+      descricao: $('#descricao').value.trim(),
+      marca: $('#marca').value.trim(),
+      modelo: $('#modelo').value.trim(),
+      numeroSerie: $('#serie').value.trim(),
+      dataAquisicao: $('#aquisicao').value,
+      dataValidade: $('#validade').value,
+      vidaUtilMeses: $('#vidaUtil').value ? +$('#vidaUtil').value : null,
+      status: $('#status-eq').value,
+      localizacao: $('#localizacao').value.trim(),
+      observacoes: $('#obs').value.trim()
+    };
+  }
+
+  function preencher(r) {
+    $('#nome').value = r.nome || '';
+    $('#categoria').value = r.categoria || $('#categoria').options[0].value;
+    $('#descricao').value = r.descricao || '';
+    $('#marca').value = r.marca || '';
+    $('#modelo').value = r.modelo || '';
+    $('#serie').value = r.numeroSerie || '';
+    $('#aquisicao').value = r.dataAquisicao || '';
+    $('#validade').value = r.dataValidade || '';
+    $('#vidaUtil').value = r.vidaUtilMeses ?? '';
+    $('#status-eq').value = r.status || 'Operacional';
+    $('#localizacao').value = r.localizacao || '';
+    $('#obs').value = r.observacoes || '';
+  }
+
+  // ===== Lista =====
+  function desenharLista() {
+    const q = $('#busca').value.trim().toLowerCase();
+    const lista = registros.filter(r =>
+      !q || [r.nome, r.categoria, r.marca, r.modelo, r.numeroSerie, r.localizacao].some(v => (v || '').toLowerCase().includes(q))
+    ).sort((a, b) => a.nome.localeCompare(b.nome));
+    $('#contagem').textContent = `${lista.length} de ${registros.length} equipamentos`;
+    $('#corpo').innerHTML = lista.length ? lista.map(r => `
+      <tr class="linha ${r.id === editandoId ? 'ativa' : ''}" data-id="${r.id}">
+        <td>${esc(r.nome)}</td>
+        <td>${esc(r.categoria)}</td>
+        <td>${esc([r.marca, r.modelo].filter(Boolean).join(' / '))}</td>
+        <td>${esc(r.status)}</td>
+        <td>${esc(r.localizacao)}</td>
+      </tr>`).join('')
+      : '<tr><td colspan="5" class="sem">Nenhum equipamento cadastrado ainda</td></tr>';
+  }
+
+  function modoEdicao(r) {
+    editandoId = r ? r.id : null;
+    form.reset();
+    document.querySelectorAll('.upload img').forEach(i => i.remove());
+    document.querySelectorAll('.upload span').forEach(s => s.style.display = '');
+    form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    form.querySelectorAll('.err').forEach(el => el.textContent = '');
+    $('#status').className = ''; $('#status').textContent = '';
+    if (r) {
+      preencher(r);
+      $('#titulo').textContent = 'Editando: ' + r.nome;
+      $('#salvar').textContent = 'Salvar alterações';
+      $('#excluir').classList.remove('oculto');
+    } else {
+      $('#titulo').textContent = 'Novo Equipamento';
+      $('#salvar').textContent = 'Criar';
+      $('#excluir').classList.add('oculto');
+    }
+    desenharLista();
+  }
+
+  $('#busca').addEventListener('input', desenharLista);
+  $('#btn-novo').addEventListener('click', () => abrirCadastro(null));
+  $('#corpo').addEventListener('click', e => {
+    const tr = e.target.closest('tr.linha');
+    if (!tr) return;
+    const r = registros.find(x => String(x.id) === tr.dataset.id);
+    if (r) abrirCadastro(r);
+  });
+
+  // ===== Salvar =====
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os campos obrigatórios destacados.';
+      return;
+    }
+    const edicao = editandoId !== null;
+    const dados = coletar();
+    if (edicao) registros = registros.map(r => r.id === editandoId ? { ...r, ...dados } : r);
+    else registros.push({ id: proximoId++, ...dados });
+    status.className = 'ok';
+    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Cadastro validado nesta sessão.') +
+      ' A gravação no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(dados, null, 2) + '</pre>';
+    desenharLista();
+  });
+
+  // ===== Excluir =====
+  $('#excluir').addEventListener('click', () => {
+    const r = registros.find(x => x.id === editandoId);
+    if (!r) return;
+    if (!confirm(`Excluir ${r.nome} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    registros = registros.filter(x => x.id !== editandoId);
+    modoEdicao(null);
+    mostrarAba('lista');
+  });
+
+  // ===== Cancelar =====
+  $('#cancelar').addEventListener('click', () => { modoEdicao(null); mostrarAba('lista'); });
+
+  // ===== Abas: Cadastrados (padrão, aberta ao carregar) e Cadastrar =====
+  // Ao editar um item, o formulário aparece em cima e a lista continua embaixo.
+  function mostrarAba(nome) {
+    document.querySelectorAll('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+    const editando = editandoId !== null;
+    $('#aba-lista').classList.toggle('oculto', nome === 'cadastro' && !editando);
+    $('#aba-cadastro').classList.toggle('oculto', nome === 'lista' && !editando);
+    if (nome === 'lista') desenharLista();
+  }
+  function abrirCadastro(r) {
+    modoEdicao(r);
+    mostrarAba(r ? 'lista' : 'cadastro');
+  }
+  document.querySelectorAll('.aba-btn').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (btn.dataset.aba === 'cadastro') modoEdicao(null);
+      mostrarAba(btn.dataset.aba);
+    }));
+
+  modoEdicao(null);
+  mostrarAba('lista');
+</script>
+</body>
+</html>

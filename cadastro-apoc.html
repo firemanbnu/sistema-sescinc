@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APOC - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #161d2c;
+    --field: #0c1119;
+    --border: #2a3448;
+    --text: #e6eaf2;
+    --muted: #8a94a8;
+    --accent: #5b8cff;
+    --accent-2: #3d6fe0;
+    --danger: #ff6b6b;
+    --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 760px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; }
+  #aba-cadastro { order: -1; margin-bottom: 18px; }
+  .abas { order: -2; }
+  form {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+  }
+  .sub { color: var(--muted); font-size: .85rem; margin: -6px 0 16px; }
+  .badge {
+    background: var(--field); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: .85rem; color: var(--muted); margin-bottom: 18px;
+  }
+  .badge strong { color: var(--accent); }
+  .campo { margin-bottom: 16px; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+  label .req { color: var(--danger); }
+  input, select {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .actions {
+    display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 18px;
+    border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .actions .esq { margin-right: auto; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  button.perigo { color: var(--danger); border-color: #5a2a2f; }
+  button:hover { filter: brightness(1.1); }
+  .oculto { display: none !important; }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+  .modo { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+  .modo b { color: var(--accent); }
+  .abas { display: flex; gap: 8px; margin-bottom: 14px; }
+  .aba-btn { padding: 9px 18px; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  .aba-btn.ativa { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+
+  /* Lista de APOCs */
+  .check {
+    display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--field); cursor: pointer; margin-bottom: 14px; max-width: 380px;
+  }
+  .check input { width: auto; margin-top: 3px; accent-color: var(--accent); }
+  .check strong { font-size: .92rem; font-weight: 600; }
+  .lista { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .lista-topo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .lista-topo input { flex: 1; min-width: 200px; }
+  .contagem { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+  .tabela { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 480px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; background: var(--panel); }
+  tr:last-child td { border-bottom: 0; }
+  tr.linha { cursor: pointer; }
+  tr.linha:hover td { background: rgba(91,140,255,.08); }
+  tr.linha.ativa td { background: rgba(91,140,255,.16); }
+  .sem { color: var(--muted); font-style: italic; }
+  .botoes-lista { display: flex; gap: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Cadastros · APOC</header>
+<main>
+
+<div class="abas">
+  <button type="button" class="aba-btn ativa" data-aba="lista">Cadastrados</button>
+  <button type="button" class="aba-btn" data-aba="cadastro">Cadastrar</button>
+</div>
+
+<section class="lista" id="aba-lista">
+  <div class="lista-topo">
+    <input id="busca" placeholder="Pesquisar por nome, nome de guerra ou e-mail">
+    <button type="button" class="primary" id="btn-novo">+ Novo APOC</button>
+  </div>
+  <p class="contagem" id="contagem"></p>
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Nome</th><th>Nome de guerra</th><th>E-mail</th><th>Equipe</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="contagem" style="margin:10px 0 0">Clique em um APOC para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+</section>
+
+<section id="aba-cadastro" class="oculto">
+<form id="form" novalidate>
+  <h1 style="font-size:1.2rem;margin:0 0 4px">Novo APOC</h1>
+  <p class="sub">Centro de Operações Aeroportuárias</p>
+  <p class="modo" id="modo"></p>
+
+  <div class="badge">Equipe: <strong>ASUR</strong> (preenchido automaticamente)</div>
+
+  <div class="campo">
+    <label for="funcao">Função <span class="req">*</span></label>
+    <select id="funcao" name="funcao" required>
+      <option value="APOC">APOC</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="nome">Nome Completo <span class="req">*</span></label>
+    <input id="nome" name="nome" placeholder="Nome completo" required>
+    <div class="err"></div>
+  </div>
+  <div class="campo">
+    <label for="nomeGuerra">Nome de Guerra <span class="req">*</span></label>
+    <input id="nomeGuerra" name="nomeGuerra" placeholder="Nome de guerra" required>
+    <div class="err"></div>
+  </div>
+  <div class="campo">
+    <label for="email">E-mail <span class="req">*</span></label>
+    <input id="email" name="email" type="email" placeholder="email@exemplo.com" required>
+    <div class="err"></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="perigo oculto esq" id="excluir">Excluir APOC</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary" id="salvar">Cadastrar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</section>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+
+  // APOCs cadastrados. A lista ainda não foi carregada; quando os dados forem enviados, entram aqui.
+  let apocs = [];
+  let editandoId = null;
+  let proximoId = 1;
+
+  function valida() {
+    let ok = true;
+    form.querySelectorAll('[required]').forEach(el => {
+      const vazio = !el.value.trim();
+      let msg = vazio ? 'Campo obrigatório' : '';
+      if (!vazio && el.id === 'email' && !/^\S+@\S+\.\S+$/.test(el.value)) msg = 'E-mail inválido';
+      if (msg) ok = false;
+      el.classList.toggle('invalid', !!msg);
+      el.closest('.campo').querySelector('.err').textContent = msg;
+    });
+    return ok;
+  }
+
+  // ===== Lista =====
+  function desenharLista() {
+    const q = $('#busca').value.trim().toLowerCase();
+    const lista = apocs.filter(a =>
+      !q || [a.nome, a.nomeGuerra, a.email].some(v => (v || '').toLowerCase().includes(q))
+    ).sort((a, b) => a.nome.localeCompare(b.nome));
+    $('#contagem').textContent = `${lista.length} de ${apocs.length} APOCs`;
+    $('#corpo').innerHTML = lista.length ? lista.map(a => `
+      <tr class="linha ${a.id === editandoId ? 'ativa' : ''}" data-id="${a.id}">
+        <td>${a.nome}</td>
+        <td>${a.nomeGuerra}</td>
+        <td>${a.email}</td>
+        <td>ASUR</td>
+      </tr>`).join('')
+      : '<tr><td colspan="4" class="sem">Nenhum APOC cadastrado ainda</td></tr>';
+  }
+
+  function modoEdicao(a) {
+    editandoId = a ? a.id : null;
+    form.reset();
+    form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    form.querySelectorAll('.err').forEach(el => el.textContent = '');
+    $('#status').className = ''; $('#status').textContent = '';
+    if (a) {
+      $('#nome').value = a.nome;
+      $('#nomeGuerra').value = a.nomeGuerra;
+      $('#email').value = a.email;
+      $('#modo').innerHTML = `Editando: <b>${a.nome}</b>`;
+      $('#salvar').textContent = 'Salvar alterações';
+      $('#excluir').classList.remove('oculto');
+    } else {
+      $('#modo').textContent = 'Novo cadastro';
+      $('#salvar').textContent = 'Cadastrar';
+      $('#excluir').classList.add('oculto');
+    }
+    desenharLista();
+    if (a) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  $('#busca').addEventListener('input', desenharLista);
+  $('#btn-novo').addEventListener('click', () => abrirCadastro(null));
+  $('#corpo').addEventListener('click', e => {
+    const tr = e.target.closest('tr.linha');
+    if (!tr) return;
+    const a = apocs.find(x => String(x.id) === tr.dataset.id);
+    if (a) abrirCadastro(a);
+  });
+
+  // ===== Abas: Cadastrados (padrão, aberta ao carregar) e Cadastrar =====
+  // Ao editar um APOC, o formulário aparece em cima e a lista continua embaixo (aba Cadastrados).
+  function mostrarAba(nome) {
+    document.querySelectorAll('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+    const editando = editandoId !== null;
+    $('#aba-lista').classList.toggle('oculto', nome === 'cadastro' && !editando);
+    $('#aba-cadastro').classList.toggle('oculto', nome === 'lista' && !editando);
+    if (nome === 'lista') desenharLista();
+  }
+  function abrirCadastro(a) {
+    modoEdicao(a);
+    mostrarAba(a ? 'lista' : 'cadastro');
+  }
+  document.querySelectorAll('.aba-btn').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (btn.dataset.aba === 'cadastro') modoEdicao(null);
+      mostrarAba(btn.dataset.aba);
+    }));
+
+  // ===== Salvar =====
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os campos obrigatórios destacados.';
+      return;
+    }
+    const dadosApoc = {
+      nome: $('#nome').value.trim(),
+      nomeGuerra: $('#nomeGuerra').value.trim(),
+      email: $('#email').value.trim()
+    };
+    const edicao = editandoId !== null;
+    if (edicao) {
+      apocs = apocs.map(a => a.id === editandoId ? { ...a, ...dadosApoc } : a);
+    } else {
+      apocs.push({ id: proximoId++, ...dadosApoc });
+    }
+    const registro = { funcao: 'APOC', equipe: 'ASUR', ...dadosApoc };
+    status.className = 'ok';
+    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Cadastro validado nesta sessão.') +
+      ' A gravação no banco será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+    desenharLista();
+  });
+
+  // ===== Excluir =====
+  $('#excluir').addEventListener('click', () => {
+    const a = apocs.find(x => x.id === editandoId);
+    if (!a) return;
+    if (!confirm(`Excluir ${a.nome} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    apocs = apocs.filter(x => x.id !== editandoId);
+    modoEdicao(null);
+    mostrarAba('lista');
+    $('#status').className = 'ok';
+    $('#status').textContent = `${a.nome} foi excluído da lista desta sessão.`;
+  });
+
+  // ===== Cancelar =====
+  $('#cancelar').addEventListener('click', () => { modoEdicao(null); mostrarAba('lista'); });
+
+  modoEdicao(null);
+  mostrarAba('lista');
+</script>
+</body>
+</html>

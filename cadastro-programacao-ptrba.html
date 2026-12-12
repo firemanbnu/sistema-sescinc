@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programação PTRBA - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel); font-weight: 700; font-size: 1.1rem; }
+  main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  h2 { font-size: 1rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: .84rem; margin: 0 0 14px; }
+  label { display: block; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 5px; }
+  input, select { width: 100%; background: var(--field); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font: inherit; }
+  input[type="file"] { width: auto; padding: 6px; }
+  .row { display: grid; gap: 12px; grid-template-columns: 170px 1fr 1fr; align-items: end; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; cursor: pointer; font: inherit; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.perigo { color: var(--danger); }
+  button.mini { padding: 4px 10px; font-size: .8rem; }
+  a.botao { display: inline-block; text-decoration: none; background: var(--accent); color: #fff; border-radius: 8px; padding: 9px 14px; font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+  .vazio { color: var(--muted); font-size: .88rem; margin: 6px 0; }
+  .arquivo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .arquivo small { color: var(--muted); display: block; margin-top: 2px; }
+  .acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .err { color: var(--danger); font-size: .8rem; min-height: 1em; margin-top: 6px; }
+  #status { padding: 9px 12px; border-radius: 7px; display: none; font-size: .86rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Cadastros · Programação PTRBA</header>
+<main>
+
+<section class="card">
+  <h2>Programação PTRBA (CSV)</h2>
+  <p class="sub">Anexe o CSV da programação de PTRBA. A tabela aparece na tela para consulta. Aceita somente .csv, até 2 MB.</p>
+  <div id="arquivoBox"></div>
+  <div class="acoes" style="margin-top:12px">
+    <input type="file" id="planilha" accept=".csv,text/csv">
+    <button type="button" class="primary" id="enviar">Anexar CSV</button>
+  </div>
+  <div class="err" id="errArq"></div>
+  <div style="margin-top:14px">
+    <label for="colado">Ou cole aqui o conteúdo do CSV</label>
+    <textarea id="colado" rows="6" placeholder="Data;Assunto;Ministrante&#10;01/12/2026;Combate a incêndio;Alexandre" style="width:100%;background:var(--field);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-family:monospace;font-size:.85rem"></textarea>
+  </div>
+  <div class="acoes" style="justify-content:flex-end;margin-top:8px">
+    <button type="button" id="salvarColado">Salvar CSV colado</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Programação de treinamentos</h2>
+  <p class="sub">O chefe de equipe define quem ministra cada treinamento e o assunto de cada dia.</p>
+  <form id="form" novalidate>
+    <div class="row">
+      <div>
+        <label for="data">Data</label>
+        <input type="date" id="data">
+        <div class="err" id="errData"></div>
+      </div>
+      <div>
+        <label for="assunto">Assunto</label>
+        <input id="assunto" placeholder="Ex.: Combate a incêndio em aeronave" autocomplete="off">
+        <div class="err" id="errAssunto"></div>
+      </div>
+      <div>
+        <label for="ministrante">Quem ministra</label>
+        <select id="ministrante"><option value="">Selecione</option></select>
+        <div class="err" id="errMinistrante"></div>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label for="obs">Observação</label>
+      <input id="obs" placeholder="Opcional" autocomplete="off">
+    </div>
+    <div class="acoes" style="justify-content:flex-end; margin-top:14px">
+      <button type="button" id="limpar">Limpar</button>
+      <button type="submit" class="primary">Adicionar</button>
+    </div>
+  </form>
+  <div id="lista" style="margin-top:18px"></div>
+</section>
+
+<section class="card">
+  <h2>Organização dos ministrantes</h2>
+  <p class="sub">Cada chefe escolhe a equipe, define a regra de rodízio e distribui os assuntos do PTRBA. Salve antes de trocar de equipe.</p>
+  <div class="row" style="grid-template-columns: 150px 1fr 170px">
+    <div>
+      <label for="orgEquipe">Equipe</label>
+      <select id="orgEquipe">
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+      </select>
+    </div>
+    <div>
+      <label for="orgRegra">Regra de rodízio</label>
+      <select id="orgRegra">
+        <option value="ciclo">Muda de assunto a cada mês e repete o ciclo</option>
+        <option value="sorteio">Sorteio no mês, todos participam</option>
+        <option value="manual">Manual, sem sugestão</option>
+      </select>
+    </div>
+    <div>
+      <label for="orgMes">Mês de referência</label>
+      <input type="month" id="orgMes">
+    </div>
+  </div>
+  <div class="acoes" style="justify-content:flex-end; margin-top:12px">
+    <button type="button" id="orgSugerir">Sugerir distribuição</button>
+    <button type="button" class="primary" id="orgSalvar">Salvar organização</button>
+  </div>
+  <div id="orgLista" style="margin-top:14px"></div>
+  <div class="err" id="errOrg"></div>
+</section>
+
+<div id="status"></div>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Efetivo do cadastro de bombeiros (mesma base usada nas demais telas)
+  const PESSOAS = [
+    { id: 1, nome: 'Adailton Araújo de Jesus', nomeGuerra: 'Adailton', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 2, nome: 'Alan Vieira', nomeGuerra: 'Vieira', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 3, nome: 'Alesson Correa de Souza', nomeGuerra: 'Alesson', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 4, nome: 'Aline Fabiana Lima', nomeGuerra: 'Aline', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 5, nome: 'Alison João dos Santos', nomeGuerra: 'Alison', funcao: 'BA-LR', equipe: 'Alfa' },
+    { id: 6, nome: 'Amilcar Alexandre de Souza Lemos', nomeGuerra: 'Amilcar', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 7, nome: 'Anderson Oliveira Gustani', nomeGuerra: 'Gustani', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 8, nome: 'Andrey de Araujo Montanaro', nomeGuerra: 'Montanaro', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 9, nome: 'Ataide Marinho Pereira da Silva', nomeGuerra: 'Ataide', funcao: 'BA-MC', equipe: 'Delta' },
+    { id: 10, nome: 'Breno Icaro Oliveira de Souza', nomeGuerra: 'Icaro', funcao: 'BA-MC', equipe: 'Alfa' },
+    { id: 11, nome: 'Catia Cirico', nomeGuerra: 'Catia', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 12, nome: 'Clayton de Lima', nomeGuerra: 'Lima', funcao: 'BA-MC', equipe: 'Bravo' },
+    { id: 13, nome: 'Clecir de Col', nomeGuerra: 'Clecir', funcao: 'BA-MC', equipe: 'Alfa' },
+    { id: 14, nome: 'Douglas Aguir Rosa', nomeGuerra: 'Douglas', funcao: 'BA-MC', equipe: 'Delta' },
+    { id: 15, nome: 'Daniel Morais', nomeGuerra: 'Daniel', funcao: 'BA-MC', equipe: 'Charlie' },
+    { id: 16, nome: 'Ederson Jose Luz da Silva', nomeGuerra: 'Ederson', funcao: 'BA-MC', equipe: 'Alfa' },
+    { id: 17, nome: 'Emanuel Felipe Pacheco', nomeGuerra: 'Pacheco', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 18, nome: 'Rodiney Eyng', nomeGuerra: 'Eyng', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 19, nome: 'Fernando Temístocles Cirico', nomeGuerra: 'Fernando', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 20, nome: 'Gilberto Gazzin Pessoa', nomeGuerra: 'Gilberto', funcao: 'BA-MC', equipe: 'Charlie' },
+    { id: 21, nome: 'Gabriel Felix dos Santos Lacopo', nomeGuerra: 'Lacopo', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 22, nome: 'Geovan de Jesus Barreto', nomeGuerra: 'Barreto', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 23, nome: 'Guilherme Serra Cardias', nomeGuerra: 'Serra', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 24, nome: 'Henrique Jaguszewski', nomeGuerra: 'Henrique', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 25, nome: 'Hilson de Souza', nomeGuerra: 'Hilson', funcao: 'BA-LR', equipe: 'Charlie' },
+    { id: 26, nome: 'Thiago Lauriano Ricardo', nomeGuerra: 'Lauriano', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 27, nome: 'Giovane Manoel Ferreira', nomeGuerra: 'Giovane', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 28, nome: 'Jorge Ricardo dos Passos Massen', nomeGuerra: 'Massen', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 29, nome: 'Jean Carlos Ferreira', nomeGuerra: 'Jean', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 30, nome: 'Keoma de Paula Viana', nomeGuerra: 'Viana', funcao: 'BA-CE', equipe: 'Alfa' },
+    { id: 31, nome: 'Marcelo de Araújo Roslindo', nomeGuerra: 'Araujo', funcao: 'BA-MC', equipe: 'Charlie' },
+    { id: 32, nome: 'Marcelo Rodrigo Vanzella', nomeGuerra: 'Vanzella', funcao: 'BA-MC', equipe: 'Delta' },
+    { id: 33, nome: 'Marllon Gonçalves da Silva', nomeGuerra: 'Marllon', funcao: 'BA-MC', equipe: 'Bravo' },
+    { id: 34, nome: 'Gustavo Aurelio Costa', nomeGuerra: 'Gustavo', funcao: 'GS', equipe: 'Embaixador' },
+    { id: 35, nome: 'Michael Alexandre de Azevedo', nomeGuerra: 'Alexandre', funcao: 'BA-CE', equipe: 'Delta' },
+    { id: 36, nome: 'Palem Goulart Pinheiro', nomeGuerra: 'Palem', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 37, nome: 'Pierre Brand', nomeGuerra: 'Pierre', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 38, nome: 'Paulo Roberto Pereira do Nascimento', nomeGuerra: 'Nascimento', funcao: 'BA-CE', equipe: 'Bravo' },
+    { id: 39, nome: 'Rivilino Toledo', nomeGuerra: 'Rivilino', funcao: 'BA-MC', equipe: 'Bravo' },
+    { id: 40, nome: 'Rafael Adalto dos Santos', nomeGuerra: 'Adalto', funcao: 'BA-LR', equipe: 'Delta' },
+    { id: 41, nome: 'Rafael Theodoro de Souza', nomeGuerra: 'Theodoro', funcao: 'BA-CE', equipe: 'Charlie' },
+    { id: 42, nome: 'Robson Lourencio Reis', nomeGuerra: 'Robson', funcao: 'BA-LR', equipe: 'Bravo' },
+    { id: 43, nome: 'Rodrigo Brustolim Rebello', nomeGuerra: 'Rodrigo', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 44, nome: 'Stephanie Larissa Alves de Lima', nomeGuerra: 'Stephanie', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 45, nome: 'Wellington Alves dos Santos', nomeGuerra: 'Alves', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 46, nome: 'Vinicius Marques de Souza', nomeGuerra: 'Vinicius', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 47, nome: 'Vinicius de Moraes Caminada', nomeGuerra: 'Caminada', funcao: 'BA-2', equipe: 'Ferista' }
+  ];
+
+  const LIMITE_BYTES = 2 * 1024 * 1024;
+  const DB_PLANILHA = 'sesc/programacao-ptrba-planilha';
+  const DB_ITENS = 'sesc/programacao-ptrba';
+  const LS_PLANILHA = 'sesc-ptrba-planilha';
+  const LS_ITENS = 'sesc-ptrba-itens';
+
+  // Conexão com o banco do artefato (espera até 10 s); sem ele, guarda só neste navegador
+  // Sem conexão própria (página dentro do hub), grava pela ponte do hub
+  function ponteDoHub() {
+    const pend = {};
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!d || d.tipo !== 'sesc-db-resp') return;
+      const p = pend[d.id];
+      if (!p) return;
+      delete pend[d.id];
+      d.ok ? p.res(d) : p.rej(new Error(d.erro || 'falha'));
+    });
+    const chamar = (op, path, valor) => new Promise((res, rej) => {
+      const id = Math.random().toString(36).slice(2);
+      pend[id] = { res, rej };
+      window.parent.postMessage({ tipo: 'sesc-db', id, op, path, valor }, '*');
+      setTimeout(() => { if (pend[id]) { delete pend[id]; rej(new Error('tempo esgotado')); } }, 5000);
+    });
+    return {
+      doc: path => ({
+        get: async () => { const r = await chamar('get', path); return { data: () => r.valor }; },
+        set: valor => chamar('set', path, valor)
+      })
+    };
+  }
+
+  let dbRef = null;
+  const dbPronto = (async () => {
+    for (let i = 0; i < 100 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+    try { dbRef = window.claude && window.claude.use ? ((await window.claude.use('db')) || null) : null; } catch (e) { dbRef = null; }
+    if (!dbRef && window.parent !== window) dbRef = ponteDoHub();
+    return dbRef;
+  })();
+
+  function lerLocal(k, padrao) { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch (e) { return padrao; } }
+
+  async function lerDoc(path, chaveLocal) {
+    await dbPronto;
+    if (dbRef) {
+      try {
+        const snap = await dbRef.doc(path).get();
+        const v = snap && typeof snap.data === 'function' ? snap.data() : (snap && typeof snap === 'object' && 'data' in snap ? snap.data : snap);
+        if (v !== undefined && v !== null) return v;
+      } catch (e) {}
+    }
+    return lerLocal(chaveLocal, null);
+  }
+
+  async function gravarDoc(path, chaveLocal, valor) {
+    try { localStorage.setItem(chaveLocal, JSON.stringify(valor)); } catch (e) { return 'local'; }
+    if (!dbRef) return 'local';
+    try { await dbRef.doc(path).set(valor); return 'banco'; } catch (e) { return 'local'; }
+  }
+
+  let planilha = null;
+  let itens = [];
+
+  function status(msg, tipo) {
+    const s = $('#status');
+    s.textContent = msg;
+    s.className = tipo;
+  }
+
+  const fmtBR = iso => iso ? iso.split('-').reverse().join('/') : '';
+  const pessoa = id => PESSOAS.find(p => p.id === Number(id));
+
+  // ===== Planilha (CSV) =====
+  // Lê CSV com separador ";" ou "," e campos entre aspas
+  function parseCSV(texto) {
+    const linhas = [];
+    let linha = [], campo = '', aspas = false;
+    const sep = texto.split(/\r?\n/)[0].includes(';') ? ';' : ',';
+    for (let i = 0; i < texto.length; i++) {
+      const ch = texto[i];
+      if (aspas) {
+        if (ch === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+        else if (ch === '"') aspas = false;
+        else campo += ch;
+      } else if (ch === '"') aspas = true;
+      else if (ch === sep) { linha.push(campo); campo = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && texto[i + 1] === '\n') i++;
+        linha.push(campo); linhas.push(linha); linha = []; campo = '';
+      } else campo += ch;
+    }
+    if (campo !== '' || linha.length) { linha.push(campo); linhas.push(linha); }
+    return linhas.filter(l => l.some(x => x.trim() !== ''));
+  }
+
+  function renderArquivo() {
+    const box = $('#arquivoBox');
+    if (!planilha) { box.innerHTML = '<p class="vazio">Nenhum CSV anexado.</p>'; return; }
+    const kb = Math.max(1, Math.round(planilha.tamanho / 1024));
+    const linhas = parseCSV(planilha.texto);
+    const cab = linhas[0] || [], corpo = linhas.slice(1);
+    const tabela = linhas.length
+      ? `<div style="overflow-x:auto;margin-top:12px"><table>
+          <thead><tr>${cab.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+          <tbody>${corpo.map(l => `<tr>${cab.map((_, i) => `<td>${esc(l[i] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table></div>`
+      : '<p class="vazio">O arquivo está vazio.</p>';
+    box.innerHTML = `
+      <div class="arquivo">
+        <div>${esc(planilha.nome)}<small>${kb} KB · anexado em ${new Date(planilha.enviadoEm).toLocaleString('pt-BR')}</small></div>
+        <div class="acoes">
+          <a class="botao" href="data:text/csv;charset=utf-8,${encodeURIComponent(planilha.texto)}" download="${esc(planilha.nome)}">Baixar CSV</a>
+          <button type="button" class="mini perigo" id="removerArq">Remover</button>
+        </div>
+      </div>${tabela}`;
+    $('#removerArq').addEventListener('click', removerPlanilha);
+    renderOrg();
+  }
+
+  $('#enviar').addEventListener('click', () => {
+    $('#errArq').textContent = '';
+    const arq = $('#planilha').files[0];
+    if (!arq) { $('#errArq').textContent = 'Escolha um arquivo CSV.'; return; }
+    if (!/\.csv$/i.test(arq.name)) { $('#errArq').textContent = 'O arquivo precisa ser .csv.'; return; }
+    if (arq.size > LIMITE_BYTES) { $('#errArq').textContent = 'Arquivo acima de 2 MB.'; return; }
+    const leitor = new FileReader();
+    leitor.onload = async () => {
+      planilha = { nome: arq.name, tamanho: arq.size, enviadoEm: new Date().toISOString(), texto: String(leitor.result) };
+      const onde = await gravarDoc(DB_PLANILHA, LS_PLANILHA, planilha);
+      renderArquivo();
+      $('#planilha').value = '';
+      status(onde === 'banco' ? 'Programação anexada.' : 'Programação anexada somente neste navegador (o banco não respondeu).', onde === 'banco' ? 'ok' : 'erro');
+    };
+    leitor.readAsText(arq, 'UTF-8');
+  });
+
+  $('#salvarColado').addEventListener('click', async () => {
+    $('#errArq').textContent = '';
+    const texto = $('#colado').value.trim();
+    if (!texto) { $('#errArq').textContent = 'Cole o conteúdo do CSV.'; return; }
+    if (new Blob([texto]).size > LIMITE_BYTES) { $('#errArq').textContent = 'Conteúdo acima de 2 MB.'; return; }
+    planilha = { nome: 'programacao-ptrba.csv', tamanho: new Blob([texto]).size, enviadoEm: new Date().toISOString(), texto };
+    const onde = await gravarDoc(DB_PLANILHA, LS_PLANILHA, planilha);
+    renderArquivo();
+    $('#colado').value = '';
+    status(onde === 'banco' ? 'Programação salva.' : 'Programação salva somente neste navegador (o banco não respondeu).', onde === 'banco' ? 'ok' : 'erro');
+  });
+
+  async function removerPlanilha() {
+    if (!confirm('Remover o CSV anexado?')) return;
+    planilha = null;
+    await gravarDoc(DB_PLANILHA, LS_PLANILHA, null);
+    renderArquivo();
+    status('Programação removida.', 'ok');
+  }
+
+  // ===== Programação de treinamentos =====
+  function montaMinistrantes() {
+    const ordenados = [...PESSOAS].sort((a, b) => a.nomeGuerra.localeCompare(b.nomeGuerra));
+    $('#ministrante').innerHTML = '<option value="">Selecione</option>' +
+      ordenados.map(p => `<option value="${p.id}">${esc(p.nomeGuerra)} · ${esc(p.funcao)} · ${esc(p.equipe)}</option>`).join('');
+  }
+
+  function renderItens() {
+    const box = $('#lista');
+    if (!itens.length) { box.innerHTML = '<p class="vazio">Nenhum treinamento programado.</p>'; return; }
+    const ordenados = [...itens].sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+    box.innerHTML = `<table>
+      <thead><tr><th>Data</th><th>Assunto</th><th>Quem ministra</th><th>Observação</th><th></th></tr></thead>
+      <tbody>${ordenados.map(it => {
+        const p = pessoa(it.ministranteId);
+        const nome = p ? `${esc(p.nomeGuerra)}<small style="display:block;color:var(--muted)">${esc(p.funcao)} · ${esc(p.equipe)}</small>` : '—';
+        return `<tr>
+          <td>${fmtBR(it.data)}</td>
+          <td>${esc(it.assunto)}</td>
+          <td>${nome}</td>
+          <td>${esc(it.obs)}</td>
+          <td><button type="button" class="mini perigo" data-remover="${it.id}">Remover</button></td>
+        </tr>`;
+      }).join('')}</tbody></table>`;
+    box.querySelectorAll('[data-remover]').forEach(b => b.addEventListener('click', () => removerItem(b.dataset.remover)));
+  }
+
+  function validaItem() {
+    const data = $('#data').value, assunto = $('#assunto').value.trim(), min = $('#ministrante').value;
+    $('#errData').textContent = data ? '' : 'Informe a data';
+    $('#errAssunto').textContent = assunto ? '' : 'Informe o assunto';
+    $('#errMinistrante').textContent = min ? '' : 'Selecione quem ministra';
+    return data && assunto && min ? { data, assunto, min } : null;
+  }
+
+  $('#form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = validaItem();
+    if (!v) return;
+    itens.push({ id: Date.now(), data: v.data, assunto: $('#assunto').value.trim(), ministranteId: Number(v.min), obs: $('#obs').value.trim() });
+    const onde = await gravarDoc(DB_ITENS, LS_ITENS, itens);
+    renderItens();
+    $('#limpar').click();
+    status(onde === 'banco' ? 'Treinamento incluído na programação.' : 'Treinamento incluído somente neste navegador (o banco não respondeu).', onde === 'banco' ? 'ok' : 'erro');
+  });
+
+  async function removerItem(id) {
+    if (!confirm('Remover este treinamento da programação?')) return;
+    itens = itens.filter(it => String(it.id) !== String(id));
+    await gravarDoc(DB_ITENS, LS_ITENS, itens);
+    renderItens();
+    status('Treinamento removido.', 'ok');
+  }
+
+  $('#limpar').addEventListener('click', () => {
+    $('#data').value = ''; $('#assunto').value = ''; $('#ministrante').value = ''; $('#obs').value = '';
+    ['#errData', '#errAssunto', '#errMinistrante'].forEach(s => $(s).textContent = '');
+  });
+
+  // ===== Organização dos ministrantes (por tema) =====
+  const DB_ORG = 'sesc/programacao-ptrba-organizacao';
+  const LS_ORG = 'sesc-ptrba-organizacao';
+  let organizacao = {}; // { Alfa: { regra, mes, linhas: { tema: { pessoaId } } }, ... }
+
+  // Separa a célula de um dia em temas: "Educação Física | 1. Tema A | 2. Tema B" vira três temas.
+  // Texto antes do primeiro número (ex.: "Educação Física") vira um tema sem número.
+  function separaTemas(texto) {
+    const re = /(?:^|[\s;|\n])(\d{1,2})\s*[-–.):]\s*/g;
+    const achados = [];
+    let m;
+    while ((m = re.exec(texto)) !== null) achados.push({ num: Number(m[1]), at: m.index, fim: re.lastIndex });
+    if (!achados.length) return texto.trim() ? [{ num: 0, texto: texto.replace(/[;|\s]+$/, '').trim() }] : [];
+    const antes = texto.slice(0, achados[0].at).replace(/[;|\s]+$/, '').trim();
+    const inicial = antes ? [{ num: 0, texto: antes }] : [];
+    const numerados = achados.map((a, i) => {
+      const fimTexto = i + 1 < achados.length ? achados[i + 1].at : texto.length;
+      return { num: a.num, texto: texto.slice(a.fim, fimTexto).replace(/[;|\s]+$/, '').trim() };
+    });
+    return inicial.concat(numerados).filter(t => t.texto);
+  }
+
+  // Temas da programação: sem repetição, em ordem crescente do número, atividade física por último
+  function temasDaProgramacao() {
+    if (!planilha || !planilha.texto) return [];
+    const linhas = parseCSV(planilha.texto);
+    if (linhas.length < 2) return [];
+    const idx = linhas[0].findIndex(h => /assunto|tema/i.test(h));
+    if (idx < 0) return [];
+    const mapa = {};
+    linhas.slice(1).forEach(l => separaTemas(l[idx] || '').forEach(t => {
+      if (!mapa[t.texto]) mapa[t.texto] = { num: t.num, texto: t.texto, fisica: /(atividade|educa[cç][aã]o)\s+f[ií]sica/i.test(t.texto) };
+    }));
+    return Object.values(mapa).sort((a, b) => (a.fisica - b.fisica) || (a.num - b.num));
+  }
+
+  function membrosDaEquipe(eq) {
+    return PESSOAS.filter(p => p.equipe === eq).sort((a, b) => a.nomeGuerra.localeCompare(b.nomeGuerra));
+  }
+
+  function estadoDaEquipe() {
+    const eq = $('#orgEquipe').value;
+    if (!organizacao[eq]) organizacao[eq] = { regra: 'ciclo', mes: '', linhas: {} };
+    if (!organizacao[eq].linhas) organizacao[eq].linhas = {};
+    return organizacao[eq];
+  }
+
+  // Lê a tabela da tela para o estado da equipe (duração padrão: 1 hora)
+  function lerTela() {
+    const temas = temasDaProgramacao();
+    const est = estadoDaEquipe();
+    const linhas = {};
+    temas.forEach((t, i) => {
+      if (t.fisica) return;
+      linhas[t.texto] = { pessoaId: document.querySelector('.org-pessoa[data-i="' + i + '"]')?.value || '' };
+    });
+    est.linhas = linhas;
+    est.regra = $('#orgRegra').value;
+    est.mes = $('#orgMes').value;
+  }
+
+  function renderOrg() {
+    const box = $('#orgLista');
+    const temas = temasDaProgramacao();
+    if (!temas.length) {
+      box.innerHTML = '<p class="vazio">Anexe ou cole a programação com a coluna "Assunto" para listar os temas.</p>';
+      return;
+    }
+    const membros = membrosDaEquipe($('#orgEquipe').value);
+    const est = estadoDaEquipe();
+    box.innerHTML = '<table><thead><tr><th>Nº</th><th>Tema</th><th>Quem ministra</th></tr></thead><tbody>' +
+      temas.map((t, i) => {
+        const num = t.num || '';
+        if (t.fisica) {
+          return '<tr><td>' + num + '</td><td>' + esc(t.texto) + '</td><td><span class="sub">Sem instrutor</span></td></tr>';
+        }
+        const l = est.linhas[t.texto] || {};
+        const opts = '<option value="">Selecione</option>' + membros.map(p =>
+          '<option value="' + p.id + '"' + (String(l.pessoaId) === String(p.id) ? ' selected' : '') + '>' + esc(p.nomeGuerra) + ' · ' + esc(p.funcao) + '</option>'
+        ).join('');
+        return '<tr><td>' + num + '</td><td>' + esc(t.texto) + '</td><td><select class="org-pessoa" data-i="' + i + '">' + opts + '</select></td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="sub" style="margin-top:10px">Um bombeiro pode ministrar mais de um tema. Duração padrão: 1 hora por treinamento, alterável no preenchimento do PTRBA.</p>';
+  }
+
+  function carregaTelaOrg() {
+    const est = estadoDaEquipe();
+    $('#orgRegra').value = est.regra || 'ciclo';
+    $('#orgMes').value = est.mes || new Date().toISOString().slice(0, 7);
+    renderOrg();
+  }
+
+  function sugerir() {
+    $('#errOrg').textContent = '';
+    const temas = temasDaProgramacao().filter(t => !t.fisica);
+    const membros = membrosDaEquipe($('#orgEquipe').value);
+    const regra = $('#orgRegra').value;
+    if (!temas.length) { $('#errOrg').textContent = 'Não há temas na programação.'; return; }
+    if (!membros.length) { $('#errOrg').textContent = 'Esta equipe não tem membros no cadastro.'; return; }
+    if (regra === 'manual') { $('#errOrg').textContent = 'Escolha uma regra de rodízio para sugerir.'; return; }
+    lerTela();
+    const est = estadoDaEquipe();
+    let ordem;
+    if (regra === 'ciclo') {
+      // Cada mês desloca um membro para o tema seguinte; o ciclo se repete
+      const mesRef = $('#orgMes').value || new Date().toISOString().slice(0, 7);
+      const partes = mesRef.split('-').map(Number);
+      const desloc = partes[0] * 12 + partes[1];
+      ordem = temas.map((t, i) => membros[(i + desloc) % membros.length]);
+    } else {
+      // Sorteio: embaralha a equipe e distribui os temas em ciclo, todos participam
+      const emb = [...membros].sort(() => Math.random() - 0.5);
+      ordem = temas.map((t, i) => emb[i % emb.length]);
+    }
+    temas.forEach((t, i) => {
+      est.linhas[t.texto] = { pessoaId: String(ordem[i].id) };
+    });
+    renderOrg();
+    status('Sugestão aplicada. Revise e salve.', 'ok');
+  }
+
+  async function salvarOrg() {
+    $('#errOrg').textContent = '';
+    lerTela();
+    const est = estadoDaEquipe();
+    const onde = await gravarDoc(DB_ORG, LS_ORG, organizacao);
+    status(onde === 'banco' ? 'Organização salva.' : 'Organização salva somente neste navegador (o banco não respondeu).', onde === 'banco' ? 'ok' : 'erro');
+  }
+
+  $('#orgEquipe').addEventListener('change', carregaTelaOrg);
+  $('#orgSugerir').addEventListener('click', sugerir);
+  $('#orgSalvar').addEventListener('click', salvarOrg);
+
+  // Diagnóstico visível: mostra se a conexão com o banco funcionou ao abrir a página
+  dbPronto.then(async d => {
+    const linha = document.createElement('p');
+    linha.className = 'sub';
+    let texto = 'Conexão com o banco: ' + ((window.claude && window.claude.use) ? 'direta ativa' : 'sem conexão direta');
+    if (window.parent !== window) texto += ' · ponte do hub: ' + (d ? 'disponível' : 'indisponível');
+    if (d) {
+      try { await d.doc('sesc/teste-conexao').get(); texto += ' · leitura: ok'; }
+      catch (e) { texto += ' · leitura: falhou (' + ((e && e.message) || e) + ')'; }
+    }
+    linha.textContent = texto;
+    document.querySelector('main').prepend(linha);
+  });
+
+  // ===== Inicialização =====
+  async function carrega() {
+    planilha = await lerDoc(DB_PLANILHA, LS_PLANILHA);
+    itens = (await lerDoc(DB_ITENS, LS_ITENS)) || [];
+    renderArquivo();
+    renderItens();
+  }
+  montaMinistrantes();
+  carrega();
+  lerDoc(DB_ORG, LS_ORG).then(v => { organizacao = v || {}; carregaTelaOrg(); });
+  window.addEventListener('focus', carrega);
+</script>
+</body>
+</html>

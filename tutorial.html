@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tutorial do dia a dia - SCI NVT</title>
+<meta name="claude:search" content="Tutorial do dia a dia: sequência de nove passos para preencher o sistema e gerar o LRO, da escala mensal à responsabilidade final.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  h1 { font-size:1.2rem; margin:0 0 4px; color:var(--acento2); }
+  .sub { color:var(--sec); font-size:.8rem; margin:0 0 16px; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .bloco h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; color:var(--acento2); margin:0 0 12px; }
+  .passos { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; }
+  .passo { border:1px solid var(--borda); border-radius:10px; padding:12px; background:#0e141c; cursor:pointer; }
+  .passo.ativo { border-color:var(--acento); background:rgba(59,130,246,.12); }
+  .passo small { color:var(--sec); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; }
+  .passo strong { display:block; margin-top:4px; font-size:.9rem; }
+  .fluxo { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+  .fluxo div { border:1px solid var(--borda); border-radius:10px; padding:10px 12px; }
+  .fluxo strong { display:block; font-size:.88rem; }
+  .fluxo span { color:var(--sec); font-size:.78rem; }
+  .detalhe p { line-height:1.6; margin:0 0 10px; color:var(--texto); }
+  .conferir li { margin:4px 0; color:var(--texto); }
+  .controles { display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
+  button { font:inherit; border:1px solid var(--borda); background:transparent; color:var(--texto); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.primario { background:var(--acento); border-color:var(--acento); color:#fff; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tutorial do Dia a Dia</h1>
+  <p class="sub">Sequência operacional para preencher o sistema e gerar o LRO corretamente</p>
+
+  <div class="bloco">
+    <h2>Roteiro do plantão</h2>
+    <div class="passos" id="passos"></div>
+  </div>
+
+  <div class="bloco">
+    <h2>Fluxo do LRO</h2>
+    <div class="fluxo">
+      <div><strong>Escala Mensal</strong><span>Equipe, funções, carros, rádio e faxinas</span></div>
+      <div><strong>Escala Diária</strong><span>Plantão real, extras, trocas e PTR</span></div>
+      <div><strong>LRO/Ocorrências</strong><span>Fatos do dia a dia do plantão</span></div>
+      <div><strong>BONA/REA</strong><span>Boletins formais quando houver</span></div>
+      <div><strong>Solicitações</strong><span>Demandas feitas à ASUR</span></div>
+      <div><strong>Inspeções</strong><span>Inspeções técnicas solicitadas ou necessárias</span></div>
+      <div><strong>PTR-BA</strong><span>Instrução do dia para ir ao LRO</span></div>
+      <div><strong>Gerar LRO</strong><span>Revisão final e arquivo para Autentique</span></div>
+      <div><strong>Responsabilidade</strong><span>Senha pessoal e autoria registrada</span></div>
+    </div>
+  </div>
+
+  <div class="bloco detalhe" id="detalhe"></div>
+</main>
+<script>
+  const PASSOS = [
+    { t: 'Criar a Escala Mensal', d: 'O primeiro passo do dia a dia', corpo: ['Antes de qualquer lançamento do plantão, crie a escala mensal em Documentos > Escalas > Escala Mensal.', 'Preencha a escala completa da equipe. A partir dela o sistema puxa várias informações para as próximas telas, então tudo precisa estar conferido antes de gerar.'], conferir: ['Abrir Documentos > Escalas', 'Entrar em Escala Mensal', 'Clicar em Nova Escala Mensal', 'Preencher e gerar a escala'] },
+    { t: 'Fazer a Escala Diária', d: 'Plantão real do dia', corpo: ['Lance o plantão real do dia a partir da escala mensal, com os extras, as trocas e o PTR.'], conferir: ['Abrir Escala Diária', 'Conferir extras e trocas'] },
+    { t: 'Preencher LRO/Ocorrências', d: 'Fatos do plantão', corpo: ['Registre os fatos do dia a dia do plantão no LRO/Ocorrências.'], conferir: ['Abrir LRO/Ocorrências', 'Lançar cada fato com horário'] },
+    { t: 'Registrar BONA ou REA', d: 'Boletins formais', corpo: ['Registre o boletim formal quando houver ocorrência que exija BONA ou REA.'], conferir: ['Abrir BONA/REA', 'Conferir tipo e equipe'] },
+    { t: 'Registrar Solicitações', d: 'Demandas à ASUR', corpo: ['Registre as demandas feitas à ASUR durante o plantão.'], conferir: ['Abrir Solicitações', 'Conferir o pedido e a data'] },
+    { t: 'Registrar Inspeções', d: 'Inspeções técnicas', corpo: ['Registre as inspeções técnicas solicitadas ou necessárias.'], conferir: ['Abrir Inspeções', 'Lançar a inspeção feita'] },
+    { t: 'Preencher o PTR-BA', d: 'Instrução do dia', corpo: ['Preencha o PTR-BA, que é a instrução do dia para ir ao LRO.'], conferir: ['Abrir PTR-BA', 'Conferir os assuntos do dia'] },
+    { t: 'Gerar o LRO', d: 'Revisão final', corpo: ['Revise o LRO e gere o documento. Depois ele é arquivado para o Autentique.'], conferir: ['Abrir Gerar LRO', 'Revisar o texto', 'Gerar e arquivar'] },
+    { t: 'Responsabilidade final', d: 'Senha pessoal e autoria', corpo: ['Cada registro fica com a senha pessoal e a autoria de quem lançou.'], conferir: ['Conferir se o login é o seu', 'Assinar o documento'] }
+  ];
+
+  let atual = 0;
+  const passosBox = document.getElementById('passos');
+  PASSOS.forEach((p, i) => {
+    const b = document.createElement('div');
+    b.className = 'passo';
+    b.innerHTML = `<small>Passo ${i + 1}</small><strong>${p.t}</strong>`;
+    b.addEventListener('click', () => { atual = i; mostrar(); });
+    passosBox.appendChild(b);
+  });
+
+  function mostrar() {
+    [...passosBox.children].forEach((c, i) => c.classList.toggle('ativo', i === atual));
+    const p = PASSOS[atual];
+    document.getElementById('detalhe').innerHTML = `
+      <h2>Animação do passo atual</h2>
+      <p><strong>Passo ${atual + 1} de ${PASSOS.length}: ${p.t}</strong><br><span style="color:var(--sec)">${p.d}</span></p>
+      ${p.corpo.map(t => `<p>${t}</p>`).join('')}
+      <h2 style="margin-top:12px">Conferir neste passo</h2>
+      <ul class="conferir">${p.conferir.map(c => `<li>${c}</li>`).join('')}</ul>
+      <div class="controles">
+        <button type="button" id="voltar" ${atual === 0 ? 'disabled' : ''}>Voltar</button>
+        <button type="button" class="primario" id="proximo" ${atual === PASSOS.length - 1 ? 'disabled' : ''}>Próximo</button>
+      </div>`;
+    const v = document.getElementById('voltar');
+    const n = document.getElementById('proximo');
+    if (v) v.addEventListener('click', () => { atual--; mostrar(); });
+    if (n) n.addEventListener('click', () => { atual++; mostrar(); });
+  }
+  mostrar();
+</script>
+</body>
+</html>

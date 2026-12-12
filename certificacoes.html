@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Certificações - SCI NVT</title>
+<meta name="claude:search" content="Certificações: validade dos documentos das pessoas por equipe, com abertura dos documentos no Drive e data do curso.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  .topo { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  h1 { font-size:1.2rem; margin:0; color:var(--acento2); }
+  .status { color:var(--sec); font-size:.8rem; margin-bottom:14px; }
+  button { font:inherit; border:1px solid var(--borda); background:transparent; color:var(--texto); border-radius:8px; padding:7px 12px; cursor:pointer; font-size:.8rem; }
+  .abas { display:flex; gap:8px; margin-bottom:12px; }
+  .abas button.ativa { background:rgba(59,130,246,.18); border-color:var(--acento); color:var(--acento2); }
+  .filtros { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .filtros button { border-radius:999px; }
+  .filtros button.ativa { background:rgba(59,130,246,.18); border-color:var(--acento); color:var(--acento2); }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .contagem { color:var(--sec); font-size:.8rem; margin-bottom:10px; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+  .vazio small { display:block; margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topo"><h1>Certificações</h1><button type="button" id="atualizar">Atualizar</button></div>
+  <div class="status" id="status">Lendo os documentos no Google Drive…</div>
+  <div class="abas">
+    <button type="button" class="ativa">Pessoas</button>
+    <button type="button">Validade dos documentos</button>
+  </div>
+  <div class="filtros">
+    <button type="button" class="ativa">Todas as equipes</button>
+    <button type="button">Alfa</button>
+    <button type="button">Bravo</button>
+    <button type="button">Charlie</button>
+    <button type="button">Delta</button>
+    <button type="button">Ferista</button>
+    <button type="button">Embaixador</button>
+  </div>
+  <div class="bloco">
+    <div class="contagem">0 funcionário(s)</div>
+    <div class="vazio">Nenhum funcionário encontrado<small>Cadastre bombeiros primeiro para gerenciar certificações.</small></div>
+  </div>
+</main>
+</body>
+</html>

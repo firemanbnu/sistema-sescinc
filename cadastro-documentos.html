@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Documentos - SCI NVT</title>
+<meta name="claude:search" content="Gerenciar documentos: lista de documentos cadastrados e criação de novo documento.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  .topo { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  h1 { font-size:1.2rem; margin:0; color:var(--acento2); }
+  button.primario { background:var(--acento); border:1px solid var(--acento); color:#fff; border-radius:8px; padding:8px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+  .novo { display:none; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+  .novo.ativo { display:grid; }
+  @media (max-width:800px){ .novo { grid-template-columns:1fr; } }
+  label { display:block; font-size:.7rem; color:var(--sec); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+  input, select { width:100%; background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topo"><h1>Documentos</h1><button type="button" class="primario" id="btnNovo">Novo Documento</button></div>
+  <div class="novo" id="formNovo">
+    <div><label for="dNome">Nome</label><input id="dNome"></div>
+    <div><label for="dTipo">Tipo</label><select id="dTipo"><option>Documento</option><option>Certificado</option><option>Outro</option></select></div>
+    <div><label for="dVal">Validade</label><input id="dVal" type="date"></div>
+    <div><label for="dArq">Arquivo</label><input id="dArq" type="file"></div>
+  </div>
+  <div class="bloco" id="lista"><div class="vazio">Nenhum documento cadastrado.</div></div>
+</main>
+<script>
+  document.getElementById('btnNovo').addEventListener('click', () => {
+    document.getElementById('formNovo').classList.toggle('ativo');
+  });
+</script>
+</body>
+</html>

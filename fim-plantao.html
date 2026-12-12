@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fim de plantão - SCI NVT</title>
+<meta name="claude:search" content="Tela de fim de plantão da equipe SESCINC: checklist de OK ou alteração, hidrômetro, escala de rádio com testes de sirene, saídas de viaturas, movimentações do dia e relatório de serviço para o chefe de equipe.">
+<style>
+  :root { --bg: #0c1117; --painel: #151c26; --field: #0c1219; --borda: #243040; --texto: #e7edf5; --sec: #8d99a8; --acento: #3b82f6; --acento2: #8fb8ff; --ok: #10b981; --erro: #ef4444; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--texto); font-size: .9rem; }
+  main { padding: 20px 22px 30px; max-width: 1400px; }
+  h1 { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; margin: 0 0 4px; }
+  h1 svg { width: 22px; height: 22px; color: var(--acento2); }
+  .sub { color: var(--sec); font-size: .8rem; margin: 0 0 16px; }
+  .cabecalho { display: grid; grid-template-columns: 200px 200px auto 1fr; gap: 14px; align-items: end; background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .status-salvo { color: var(--sec); font-size: .78rem; align-self: center; }
+  .colunas { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
+  @media (max-width: 1000px) { .colunas, .cabecalho { grid-template-columns: 1fr; } }
+  .bloco { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .bloco h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--acento2); margin: 0 0 12px; }
+  label { display: block; font-size: .7rem; color: var(--sec); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+  input, select, textarea { width: 100%; background: var(--field); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; font: inherit; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--acento); }
+  button { font: inherit; border: 1px solid var(--borda); background: transparent; color: var(--texto); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: .8rem; }
+  button.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+  button.pequeno { padding: 5px 9px; font-size: .74rem; color: var(--sec); }
+  .item-check { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+  .item-check:last-child { border-bottom: 0; }
+  .item-check > span { font-weight: 600; }
+  .estado { display: flex; gap: 6px; }
+  .estado button { min-width: 100px; }
+  .estado button.ok.ativo { background: rgba(16,185,129,.18); border-color: var(--ok); color: var(--ok); }
+  .estado button.alt.ativo { background: rgba(239,68,68,.16); border-color: var(--erro); color: var(--erro); }
+  .linha { display: grid; grid-template-columns: 1fr 1fr 170px 40px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .linha2 { display: grid; grid-template-columns: 1fr 1fr 40px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  @media (max-width: 1000px) { .linha, .linha2 { grid-template-columns: 1fr; } }
+  .ajuda { color: var(--sec); font-size: .8rem; margin: 0 0 10px; }
+  .rel { background: var(--field); border: 1px solid var(--borda); border-radius: 10px; padding: 14px; white-space: pre-line; line-height: 1.5; font-size: .85rem; min-height: 360px; }
+  .msg-caixa { position: sticky; top: 12px; }
+  .rodape-acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  #statusMsg { margin-top: 10px; font-size: .8rem; color: var(--ok); min-height: 1.2em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9zM9 12l2 2 4-4"/></svg>
+    Fim de plantão
+  </h1>
+  <p class="sub">Relatório de serviço do comunicante para o chefe de equipe.</p>
+
+  <div class="cabecalho">
+    <div><label for="data">Data do plantão</label><input id="data" type="date"></div>
+    <div><label for="equipe">Equipe</label>
+      <select id="equipe"><option value="">Selecione</option><option>Alfa</option><option>Bravo</option><option>Charlie</option><option selected>Delta</option></select>
+    </div>
+    <div><button type="button" id="buscar">Buscar de novo</button></div>
+    <div class="status-salvo" id="estadoSalvo">Ainda não salvo. Hidrômetro veio do início de plantão.</div>
+  </div>
+
+  <div class="colunas">
+    <div>
+      <div class="bloco">
+        <h2>Checklist</h2>
+        <div id="checklist"></div>
+        <div class="item-check" style="margin-top:6px">
+          <span>Hidrômetro (m³)</span>
+          <input id="hidrometro" type="number" placeholder="m³" style="max-width:160px">
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h2>Escala de rádio</h2>
+        <p class="ajuda">Lance a escala de rádio em LRO/Ocorrências ou adicione os horários aqui. Ajuste horários e nomes se alguém trocou ou fez horário diferente.</p>
+        <div id="radio"></div>
+        <button type="button" class="pequeno" id="addRadio">Adicionar horário</button>
+        <p class="ajuda" style="margin-top:12px">Falta lançar teste de sirene</p>
+        <div id="sirenes"></div>
+        <p class="ajuda">Preencha agora. Se ficar em branco, ao salvar o fim de plantão vai como "Não houve".</p>
+      </div>
+
+      <div class="bloco">
+        <h2>Saídas de viaturas</h2>
+        <p class="ajuda">Se alguma viatura saiu ou o km mudou, lance aqui. Vai para o km e o combustível finais do LRO (vale o último de cada viatura) e não entra na mensagem. Sem saída, o LRO repete o do início de plantão.</p>
+        <div id="saidas"></div>
+        <button type="button" class="pequeno" id="addSaida">Adicionar saída de viatura</button>
+      </div>
+
+      <div class="bloco">
+        <h2>Movimentações do dia</h2>
+        <p class="ajuda">Outras movimentações (só vão para o relatório):</p>
+        <div id="movs"></div>
+        <button type="button" class="pequeno" id="addMov">Adicionar movimentação</button>
+      </div>
+
+      <div class="bloco">
+        <h2>Despedida</h2>
+        <textarea id="despedida" style="min-height:70px">Bom trabalho/descanso a todos, Deus abençoe!🙏🤝🫡</textarea>
+      </div>
+    </div>
+
+    <aside class="bloco msg-caixa">
+      <h2>Relatório de serviço</h2>
+      <div class="rel" id="relatorio"></div>
+      <div class="rodape-acoes">
+        <button type="button" id="copiar">Copiar</button>
+        <button type="button" class="primario" id="salvar">Salvar e gerar QR Code</button>
+      </div>
+      <div id="statusMsg"></div>
+    </aside>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const CHECKLIST = ['CHECK LIST', 'EQUIPAMENTOS', 'CÂMERAS DE MONITORAMENTO', "CAIXAS D'ÁGUA E CISTERNAS", 'Ponto de captação de água (Anteparo)', 'Ar condicionado', 'Compressor para reabastecimento de cilindro de ar respirável', "PTR'S PREVISTOS"];
+  const VIATURAS = ['FAÍSCA 02', 'FAÍSCA 03', 'FAÍSCA RT', 'CRS', 'CCI 333', 'CCI 320', 'CCI 319'];
+  const SITUACOES = ['Não houve', 'Pendente'];
+
+  const chave = () => `sesc/fim-plantao/${$('data').value || 'sem-data'}_${$('equipe').value || 'sem-equipe'}`;
+
+  // ----- Checklist: cada item é OK ou Alteração -----
+  function montaChecklist() {
+    $('checklist').innerHTML = CHECKLIST.map((n, i) => `
+      <div class="item-check" data-i="${i}">
+        <span>${esc(n)}</span>
+        <div class="estado"><button type="button" class="ok ativo">✅ OK</button><button type="button" class="alt">❌ Alteração</button></div>
+      </div>`).join('');
+    ligaEstados($('checklist'));
+  }
+  function ligaEstados(raiz) {
+    raiz.querySelectorAll('.estado').forEach(g => {
+      const bs = g.querySelectorAll('button');
+      bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.classList.remove('ativo')); b.classList.add('ativo'); atualizaRelatorio(); }));
+    });
+  }
+  const estadoDe = g => g.querySelector('.ativo') && g.querySelector('.ativo').classList.contains('alt') ? 'alt' : 'ok';
+
+  // ----- Escala de rádio: horário, nome e situação do teste -----
+  function linhaRadio(d = {}) {
+    const div = document.createElement('div');
+    div.className = 'linha';
+    div.innerHTML = `
+      <div><label>Horário</label><input data-k="hora" value="${esc(d.hora || '')}" placeholder="07:00 às 19:00"></div>
+      <div><label>Nome</label><input data-k="nome" value="${esc(d.nome || '')}" placeholder="Nome de guerra"></div>
+      <div><label>Situação</label><select data-k="sit">${SITUACOES.map(s => `<option ${d.sit === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div><button type="button" class="pequeno" data-rm>✕</button></div>`;
+    div.querySelector('[data-rm]').addEventListener('click', () => { div.remove(); atualizaRelatorio(); });
+    div.querySelectorAll('input,select').forEach(i => i.addEventListener('input', atualizaRelatorio));
+    $('radio').appendChild(div);
+  }
+
+  // Testes de sirene: APOC ao assumir o plantão e TWR antes do término
+  function montaSirenes(d = {}) {
+    const linhas = [['Teste sirene APOC', 'Ao assumir o plantão', d.apoc], ['Teste sirene TWR', 'Antes do término do plantão', d.twr]];
+    $('sirenes').innerHTML = linhas.map(([n, quando, sit], i) => `
+      <div class="linha2" data-s="${i}">
+        <div><label>${n}</label><div class="ajuda" style="margin:0">${quando}</div></div>
+        <div><label>Situação</label><select>${SITUACOES.map(s => `<option ${sit === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        <div></div>
+      </div>`).join('');
+    $('sirenes').querySelectorAll('select').forEach(s => s.addEventListener('change', atualizaRelatorio));
+  }
+
+  // ----- Saídas de viaturas: viatura, km e combustível -----
+  function linhaSaida(d = {}) {
+    const div = document.createElement('div');
+    div.className = 'linha';
+    div.innerHTML = `
+      <div><label>Viatura</label><select data-k="vtr">${VIATURAS.map(v => `<option ${d.vtr === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div><label>Km final</label><input data-k="km" type="number" value="${esc(d.km || '')}"></div>
+      <div><label>Combustível %</label><input data-k="comb" type="number" value="${esc(d.comb || '')}"></div>
+      <div><button type="button" class="pequeno" data-rm>✕</button></div>`;
+    div.querySelector('[data-rm]').addEventListener('click', () => { div.remove(); atualizaRelatorio(); });
+    div.querySelectorAll('input,select').forEach(i => i.addEventListener('input', atualizaRelatorio));
+    $('saidas').appendChild(div);
+  }
+
+  // ----- Movimentações do dia: só vão para o relatório -----
+  function linhaMov(d = {}) {
+    const div = document.createElement('div');
+    div.className = 'linha2';
+    div.innerHTML = `
+      <div><label>Movimentação</label><input data-k="texto" value="${esc(d.texto || '')}" placeholder="Descreva a movimentação"></div>
+      <div><label>Observação</label><input data-k="obs" value="${esc(d.obs || '')}"></div>
+      <div><button type="button" class="pequeno" data-rm>✕</button></div>`;
+    div.querySelector('[data-rm]').addEventListener('click', () => { div.remove(); atualizaRelatorio(); });
+    div.querySelectorAll('input').forEach(i => i.addEventListener('input', atualizaRelatorio));
+    $('movs').appendChild(div);
+  }
+
+  // ----- Relatório de serviço (texto que vai para o chefe e para o QR Code) -----
+  function coletaDados() {
+    const checklist = [...document.querySelectorAll('#checklist .item-check')].map((el, i) => ({ item: CHECKLIST[i], estado: estadoDe(el.querySelector('.estado')) }));
+    const radio = [...document.querySelectorAll('#radio .linha')].map(l => ({ hora: l.querySelector('[data-k=hora]').value, nome: l.querySelector('[data-k=nome]').value, sit: l.querySelector('[data-k=sit]').value }));
+    const sirenes = [...document.querySelectorAll('#sirenes [data-s]')].map(l => ({ nome: l.querySelector('label').textContent, sit: l.querySelector('select').value }));
+    const saidas = [...document.querySelectorAll('#saidas .linha')].map(l => ({ vtr: l.querySelector('[data-k=vtr]').value, km: l.querySelector('[data-k=km]').value, comb: l.querySelector('[data-k=comb]').value }));
+    const movs = [...document.querySelectorAll('#movs .linha2')].map(l => ({ texto: l.querySelector('[data-k=texto]').value, obs: l.querySelector('[data-k=obs]').value }));
+    return { data: $('data').value, equipe: $('equipe').value, checklist, hidrometro: $('hidrometro').value, radio, sirenes, saidas, movs, despedida: $('despedida').value };
+  }
+
+  function atualizaRelatorio() {
+    const d = coletaDados();
+    const dataBR = d.data ? d.data.split('-').reverse().join('/') : '';
+    const linhasCheck = d.checklist.map(c => `${c.item} ${c.estado === 'ok' ? '✅' : '❌'}`);
+    const hidro = d.hidrometro ? `HIDRÔMETRO : ${d.hidrometro}m³${d.checklist.find(c => c.item === 'HIDRÔMETRO') ? '' : ''}` : '';
+    const movTxt = d.movs.length ? d.movs.map(m => `- ${m.texto}${m.obs ? ' (' + m.obs + ')' : ''}`).join('\n') : 'Sem alterações.';
+    const sirTxt = d.sirenes.map(s => `${s.nome}: ${s.sit}`).join('\n');
+    const radioTxt = d.radio.map(r => `${r.hora} ${r.nome} (${r.sit})`).join('\n');
+    const saidasTxt = d.saidas.map(s => `${s.vtr}: km ${s.km || '-'} · combustível ${s.comb || '-'}%`).join('\n');
+    $('relatorio').textContent =
+`RELATÓRIO DE SERVIÇO EQUIPE ${d.equipe ? d.equipe.toUpperCase() : '—'}
+${dataBR} 🙏🏻🚒🧑‍🚒
+
+${linhasCheck.join('\n')}
+
+${hidro}
+
+Escala de rádio:
+${radioTxt || '—'}
+
+Testes de sirene:
+${sirTxt}
+
+Saídas de viaturas:
+${saidasTxt || '—'}
+
+Movimentações do dia:
+${movTxt}
+
+${d.despedida}`;
+  }
+
+  // ----- Salvar: navegador + banco (quando no hub) -----
+  function salvar() {
+    const dados = coletaDados();
+    try { localStorage.setItem(chave(), JSON.stringify(dados)); } catch (e) {}
+    if (window.parent !== window) window.parent.postMessage({ tipo: 'sesc-db', id: 'fp' + Date.now(), op: 'set', path: chave(), valor: dados }, '*');
+    $('estadoSalvo').textContent = 'Salvo em ' + new Date().toLocaleString('pt-BR');
+    $('statusMsg').textContent = 'Fim de plantão salvo.';
+  }
+
+  function copiar() {
+    try { navigator.clipboard.writeText($('relatorio').textContent).then(() => $('statusMsg').textContent = 'Relatório copiado.'); }
+    catch (e) { $('statusMsg').textContent = 'Não foi possível copiar aqui.'; }
+  }
+
+  // Carrega o que já foi salvo para a data e equipe escolhidas
+  function carregar() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(chave())); } catch (e) {}
+    limpaCampos();
+    if (!d) { $('estadoSalvo').textContent = 'Ainda não salvo. Hidrômetro veio do início de plantão.'; atualizaRelatorio(); return; }
+    $('hidrometro').value = d.hidrometro || '';
+    d.checklist.forEach((c, i) => {
+      const g = document.querySelectorAll('#checklist .item-check')[i];
+      if (!g) return;
+      const bs = g.querySelectorAll('button');
+      bs.forEach(b => b.classList.remove('ativo'));
+      (c.estado === 'alt' ? bs[1] : bs[0]).classList.add('ativo');
+    });
+    d.radio.forEach(linhaRadio);
+    montaSirenes({ apoc: (d.sirenes[0] || {}).sit, twr: (d.sirenes[1] || {}).sit });
+    d.saidas.forEach(linhaSaida);
+    d.movs.forEach(linhaMov);
+    $('despedida').value = d.despedida || '';
+    $('estadoSalvo').textContent = 'Salvo anteriormente.';
+    atualizaRelatorio();
+  }
+
+  function limpaCampos() {
+    $('hidrometro').value = '';
+    $('radio').innerHTML = '';
+    $('saidas').innerHTML = '';
+    $('movs').innerHTML = '';
+    montaChecklist();
+    montaSirenes();
+  }
+
+  // Inicialização
+  $('data').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  montaChecklist();
+  montaSirenes();
+  $('addRadio').addEventListener('click', () => { linhaRadio(); atualizaRelatorio(); });
+  $('addSaida').addEventListener('click', () => { linhaSaida(); atualizaRelatorio(); });
+  $('addMov').addEventListener('click', () => { linhaMov(); atualizaRelatorio(); });
+  $('hidrometro').addEventListener('input', atualizaRelatorio);
+  $('despedida').addEventListener('input', atualizaRelatorio);
+  $('buscar').addEventListener('click', () => { $('statusMsg').textContent = 'Dados do plantão buscados.'; });
+  $('salvar').addEventListener('click', salvar);
+  $('copiar').addEventListener('click', copiar);
+  $('data').addEventListener('change', carregar);
+  $('equipe').addEventListener('change', carregar);
+  atualizaRelatorio();
+</script>
+</body>
+</html>

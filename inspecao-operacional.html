@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nova Inspeção Operacional - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+  .voltar { color: var(--muted); font-size: .85rem; text-decoration: none; display: inline-block; margin-bottom: 12px; cursor: pointer; }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 18px; }
+  .grid4 { display: grid; gap: 14px 16px; grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 680px) { .grid4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 420px) { .grid4 { grid-template-columns: 1fr; } }
+  .campo { margin-top: 16px; }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 150px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid, textarea.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .hint { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Registros Diários</header>
+<main>
+<span class="voltar">← Voltar</span>
+<form id="form" novalidate>
+  <h1>Nova Inspeção Operacional</h1>
+
+  <div class="grid4">
+    <div>
+      <label for="data">Data <span class="req">*</span></label>
+      <input id="data" type="date" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="dataTurno">Data do turno <span class="req">*</span></label>
+      <input id="dataTurno" type="date" required>
+      <div class="hint">Calculada pela hora; pode ser ajustada</div>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="hora">Hora <span class="req">*</span></label>
+      <input id="hora" type="time" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="equipe">Equipe <span class="req">*</span></label>
+      <select id="equipe" required>
+        <option value="">Selecione a equipe</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+      </select>
+      <div class="err"></div>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="tipo">Tipo <span class="req">*</span></label>
+    <input id="tipo" placeholder="Tipo da inspeção" required>
+    <div class="err"></div>
+  </div>
+
+  <div class="campo">
+    <label for="descricao">Descrição da Inspeção <span class="req">*</span></label>
+    <textarea id="descricao" placeholder="Descreva detalhadamente o que foi inspecionado, condições encontradas, equipamentos verificados, ações realizadas, não conformidades identificadas..." required></textarea>
+    <div class="err"></div>
+  </div>
+
+  <div class="actions">
+    <button type="reset" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary">Registrar Inspeção</button>
+  </div>
+  <div id="status"></div>
+</form>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+
+  // Turno noturno: 19:00 às 07:00. Antes das 07:00, o turno é do dia anterior.
+  function calculaTurno() {
+    const data = $('#data').value, hora = $('#hora').value;
+    if (!data || !hora) return;
+    const d = new Date(data + 'T00:00');
+    if (+hora.split(':')[0] < 7) d.setDate(d.getDate() - 1);
+    $('#dataTurno').value = d.toISOString().slice(0, 10);
+  }
+  $('#data').addEventListener('change', calculaTurno);
+  $('#hora').addEventListener('change', calculaTurno);
+
+  function agoraLocal() {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  }
+  function inicia() {
+    const iso = agoraLocal();
+    $('#data').value = iso.slice(0, 10);
+    $('#hora').value = iso.slice(11, 16);
+    calculaTurno();
+  }
+  inicia();
+
+  function marca(el, msg) {
+    el.classList.toggle('invalid', !!msg);
+    el.closest('div').querySelector('.err').textContent = msg || '';
+    return !msg;
+  }
+
+  function valida() {
+    let ok = true;
+    ok &= marca($('#data'), $('#data').value ? '' : 'Campo obrigatório');
+    ok &= marca($('#dataTurno'), $('#dataTurno').value ? '' : 'Campo obrigatório');
+    ok &= marca($('#hora'), $('#hora').value ? '' : 'Campo obrigatório');
+    ok &= marca($('#equipe'), $('#equipe').value ? '' : 'Selecione a equipe');
+    ok &= marca($('#tipo'), $('#tipo').value.trim() ? '' : 'Campo obrigatório');
+    ok &= marca($('#descricao'), $('#descricao').value.trim() ? '' : 'Campo obrigatório');
+    return !!ok;
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os campos obrigatórios destacados.';
+      return;
+    }
+    const registro = {
+      data: $('#data').value,
+      dataTurno: $('#dataTurno').value,
+      hora: $('#hora').value,
+      equipe: $('#equipe').value,
+      tipo: $('#tipo').value.trim(),
+      descricao: $('#descricao').value.trim()
+    };
+    status.className = 'ok';
+    status.innerHTML = 'Inspeção validada. Persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+  });
+
+  $('#cancelar').addEventListener('click', () => {
+    setTimeout(() => {
+      $('#status').className = ''; $('#status').textContent = '';
+      form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+      form.querySelectorAll('.err').forEach(el => el.textContent = '');
+      inicia();
+    }, 0);
+  });
+</script>
+</body>
+</html>

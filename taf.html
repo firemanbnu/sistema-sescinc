@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Novo TAF - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 18px; }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid, textarea.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 10px; gap: 10px; flex-wrap: wrap; }
+  .toolbar h2 { font-size: .85rem; margin: 0; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .tabela-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+  th { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: var(--field); font-weight: 600; }
+  td input { padding: 8px 10px; font-size: .9rem; }
+  td input.tempo { width: 92px; text-align: center; font-variant-numeric: tabular-nums; }
+  td input.idade { width: 70px; text-align: center; }
+  td .nome { min-width: 220px; }
+  .campo { position: relative; }
+  .resultados {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; max-height: 200px; overflow-y: auto; display: none;
+  }
+  .resultados.show { display: block; }
+  .resultados div { padding: 10px 12px; cursor: pointer; font-size: .9rem; }
+  .resultados div:hover { background: var(--field); }
+  .resultados small { display: block; color: var(--muted); font-size: .72rem; }
+  .btn-sec { padding: 8px 14px; font-size: .85rem; }
+  .btn-x { background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 1rem; padding: 4px 8px; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .obs { margin-top: 18px; }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Registros Diários</header>
+<main>
+<form id="form" novalidate>
+  <h1>Novo TAF</h1>
+
+  <div class="grid">
+    <div>
+      <label for="tipo">Tipo <span class="req">*</span></label>
+      <select id="tipo" required>
+        <option value="TAF-2" selected>TAF-2</option>
+        <option value="TAF-1">TAF-1</option>
+      </select>
+    </div>
+    <div>
+      <label for="equipe">Equipe <span class="req">*</span></label>
+      <select id="equipe" required>
+        <option value="">Selecione</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option selected>Delta</option>
+      </select>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="data">Data <span class="req">*</span></label>
+      <input id="data" type="date" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="hora">Hora <span class="req">*</span></label>
+      <input id="hora" type="time" required>
+      <div class="err"></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <h2>Tempo individual de cada bombeiro</h2>
+    <button type="button" class="btn-sec" id="addLinha">+ Adicionar bombeiro</button>
+  </div>
+
+  <div class="tabela-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30%">Nome</th>
+          <th>Função</th>
+          <th>Idade</th>
+          <th>Completo</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="linhas"></tbody>
+    </table>
+  </div>
+  <div class="err" id="errLinhas"></div>
+
+  <div class="obs">
+    <label for="obs">Observações</label>
+    <textarea id="obs" placeholder="Digite o que for necessário, como: quem não realizou o teste e o motivo."></textarea>
+  </div>
+
+  <div class="actions">
+    <button type="reset" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary">Salvar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+
+  // Exemplo: no sistema real, a lista vem do cadastro de bombeiros e APOC no Neon.
+  const PESSOAS = [
+    { id: 1, nome: 'MICHAEL ALEXANDRE DE AZEVEDO', funcao: 'BA-CE', nascimento: '1982-01-01' },
+    { id: 2, nome: 'RAFAEL ADALTO DOS SANTOS', funcao: 'BA-LR', nascimento: '1980-01-01' },
+    { id: 3, nome: 'ATAIDE MARINHO PEREIRA DA SILVA', funcao: 'BA-MC', nascimento: '1985-01-01' },
+    { id: 4, nome: 'DOUGLAS AGUIR ROSA', funcao: 'BA-MC', nascimento: '1985-01-01' },
+    { id: 5, nome: 'MARCELO RODRIGO VANZELLA', funcao: 'BA-MC', nascimento: '1984-01-01' },
+    { id: 6, nome: 'CATIA CIRICO', funcao: 'BA-2', nascimento: '1986-01-01' },
+    { id: 7, nome: 'FERNANDO TEMÍSTOCLES CIRICO', funcao: 'BA-2', nascimento: '2002-01-01' },
+    { id: 8, nome: 'JORGE RICARDO DOS PASSOS MASSEN', funcao: 'BA-2', nascimento: '1976-01-01' },
+    { id: 9, nome: 'ANDREY DE ARAUJO MONTANARO', funcao: 'BA-2', nascimento: '1992-01-01' },
+    { id: 10, nome: 'GUILHERME SERRA CARDIAS', funcao: 'BA-2', nascimento: '1991-01-01' }
+  ];
+
+  // Idade na data do exercício (não na data de hoje)
+  function idadeNaData(nascimento, dataISO) {
+    if (!nascimento || !dataISO) return '';
+    const n = new Date(nascimento + 'T00:00'), d = new Date(dataISO + 'T00:00');
+    let idade = d.getFullYear() - n.getFullYear();
+    const m = d.getMonth() - n.getMonth();
+    if (m < 0 || (m === 0 && d.getDate() < n.getDate())) idade--;
+    return idade >= 0 ? idade : '';
+  }
+
+  let contador = 0;
+
+  function novaLinha(pessoa) {
+    contador++;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="campo">
+        <input class="nome" placeholder="Digite o nome..." autocomplete="off">
+        <div class="resultados"></div>
+        <div class="err"></div>
+      </td>
+      <td><input class="funcao" readonly tabindex="-1"></td>
+      <td><input class="idade idade" readonly tabindex="-1"></td>
+      <td><input class="tempo" data-campo="completo" placeholder="mm:ss" maxlength="5"></td>
+      <td><button type="button" class="btn-x" title="Remover">✕</button></td>`;
+    $('#linhas').appendChild(tr);
+
+    const nomeInput = tr.querySelector('.nome');
+    const box = tr.querySelector('.resultados');
+    nomeInput.addEventListener('input', () => {
+      tr.dataset.pessoaId = '';
+      tr.querySelector('.funcao').value = '';
+      tr.querySelector('.idade').value = '';
+      const t = nomeInput.value.trim().toLowerCase();
+      if (!t) { box.classList.remove('show'); return; }
+      const achados = PESSOAS.filter(p => (p.nome + ' ' + p.funcao).toLowerCase().includes(t));
+      box.innerHTML = achados.map(p => `<div data-id="${p.id}">${p.nome}<small>${p.funcao}</small></div>`).join('')
+        || '<div><small>Nenhum resultado</small></div>';
+      box.classList.add('show');
+    });
+    box.addEventListener('click', e => {
+      const d = e.target.closest('div[data-id]');
+      if (!d) return;
+      preenche(tr, PESSOAS.find(p => p.id == d.dataset.id));
+    });
+    tr.querySelector('.btn-x').addEventListener('click', () => tr.remove());
+
+    if (pessoa) preenche(tr, pessoa);
+    tr.querySelectorAll('input.tempo').forEach(i => i.addEventListener('input', () => formataTempo(i)));
+  }
+
+  function preenche(tr, p) {
+    tr.dataset.pessoaId = p.id;
+    tr.querySelector('.nome').value = p.nome;
+    tr.querySelector('.funcao').value = p.funcao;
+    tr.querySelector('.idade').value = idadeNaData(p.nascimento, $('#data').value);
+    tr.querySelector('.resultados').classList.remove('show');
+  }
+
+  // Formata como mm:ss enquanto digita
+  function formataTempo(input) {
+    let v = input.value.replace(/\D/g, '').slice(0, 4);
+    if (v.length > 2) v = v.slice(0, 2) + ':' + v.slice(2);
+    input.value = v;
+  }
+
+  // Atualiza idades quando a data muda
+  $('#data').addEventListener('change', () => {
+    document.querySelectorAll('#linhas tr').forEach(tr => {
+      const p = PESSOAS.find(x => x.id == tr.dataset.pessoaId);
+      if (p) tr.querySelector('.idade').value = idadeNaData(p.nascimento, $('#data').value);
+    });
+  });
+
+  $('#addLinha').addEventListener('click', () => novaLinha());
+
+  function agoraLocal() {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  }
+
+  function inicia() {
+    const iso = agoraLocal();
+    $('#data').value = iso.slice(0, 10);
+    $('#hora').value = iso.slice(11, 16);
+    $('#linhas').innerHTML = '';
+    novaLinha();
+  }
+  inicia();
+
+  function marca(el, msg) {
+    el.classList.toggle('invalid', !!msg);
+    const err = el.closest('div').querySelector('.err');
+    if (err) err.textContent = msg || '';
+    return !msg;
+  }
+
+  function valida() {
+    let ok = true;
+    ok &= marca($('#equipe'), $('#equipe').value ? '' : 'Selecione a equipe');
+    ok &= marca($('#data'), $('#data').value ? '' : 'Campo obrigatório');
+    ok &= marca($('#hora'), $('#hora').value ? '' : 'Campo obrigatório');
+    const linhas = [...document.querySelectorAll('#linhas tr')];
+    $('#errLinhas').textContent = '';
+    if (linhas.length === 0) {
+      $('#errLinhas').textContent = 'Adicione ao menos um bombeiro';
+      return false;
+    }
+    linhas.forEach(tr => {
+      const nome = tr.querySelector('.nome');
+      const semPessoa = !tr.dataset.pessoaId;
+      nome.classList.toggle('invalid', semPessoa);
+      tr.querySelector('.err').textContent = semPessoa ? 'Selecione o bombeiro' : '';
+      if (semPessoa) ok = false;
+      tr.querySelectorAll('input.tempo').forEach(i => {
+        const bom = !i.value || /^([0-5]\d):([0-5]\d)$/.test(i.value);
+        i.classList.toggle('invalid', !bom);
+        if (!bom) ok = false;
+      });
+    });
+    return !!ok;
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Corrija os campos destacados. Tempos no formato mm:ss.';
+      return;
+    }
+    const registro = {
+      tipo: $('#tipo').value,
+      equipe: $('#equipe').value,
+      data: $('#data').value,
+      hora: $('#hora').value,
+      participantes: [...document.querySelectorAll('#linhas tr')].map(tr => ({
+        pessoaId: +tr.dataset.pessoaId,
+        funcao: tr.querySelector('.funcao').value,
+        idade: tr.querySelector('.idade').value,
+        // Flexão, abdominal e polichinelo não são preenchidos: ficam "--", como no modelo
+        flexao: '--',
+        abdominal: '--',
+        polichinelo: '--',
+        completo: tr.querySelector('[data-campo="completo"]').value || null
+      })),
+      observacoes: $('#obs').value.trim()
+    };
+    status.className = 'ok';
+    status.innerHTML = 'TAF validado. Persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+  });
+
+  $('#cancelar').addEventListener('click', () => {
+    setTimeout(() => {
+      $('#status').className = ''; $('#status').textContent = '';
+      form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+      $('#errLinhas').textContent = '';
+      inicia();
+    }, 0);
+  });
+</script>
+</body>
+</html>

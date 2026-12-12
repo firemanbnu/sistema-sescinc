@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Novo Exercício de Posicionamento - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a; --f2: #f5b400; --f3: #3ddc97; --crs: #6b8cff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: .85rem; margin: 0 0 16px; }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(3, 1fr); }
+  .grid2 { display: grid; gap: 14px 16px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 720px) { .grid, .grid2 { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .hint { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .grupo { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 18px; background: var(--field); }
+  .grupo h2 { font-size: .85rem; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .g-f2 h2 { color: var(--f2); }
+  .g-f3 h2 { color: var(--f3); }
+  .g-crs h2 { color: var(--crs); }
+  .campo { position: relative; }
+  .resultados {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; max-height: 200px; overflow-y: auto; display: none;
+  }
+  .resultados.show { display: block; }
+  .resultados div { padding: 10px 12px; cursor: pointer; font-size: .9rem; }
+  .resultados div:hover { background: var(--panel); }
+  .resultados small { display: block; color: var(--muted); font-size: .72rem; }
+  .sec-titulo { font-size: .85rem; margin: 24px 0 10px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .txts { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 720px) { .txts { grid-template-columns: 1fr; } }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Registros Diários</header>
+<main>
+<form id="form" novalidate>
+  <h1>Novo Exercício de Posicionamento</h1>
+  <p class="sub">Textos preenchidos com o modelo de referência. A equipagem é carregada pela equipe e data do plantão e pode ser alterada por quem estiver criando o documento.</p>
+
+  <div class="grid">
+    <div>
+      <label for="equipe">Equipe <span class="req">*</span></label>
+      <select id="equipe" required>
+        <option value="">Selecione</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+      </select>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="numero">Nº do exercício</label>
+      <input id="numero" type="number" min="1">
+      <div class="hint">Sequência automática por ano. Pode alterar o número.</div>
+    </div>
+    <div>
+      <label for="data">Data <span class="req">*</span></label>
+      <input id="data" type="date" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="hora">Hora <span class="req">*</span></label>
+      <input id="hora" type="time" required>
+      <div class="err"></div>
+    </div>
+    <div style="grid-column: span 2">
+      <label for="local">Local</label>
+      <input id="local" value="PISTA 08 X 26, FAÍSCA 02 TAXY WAY ALPHA E FAÍSCA 3 E CRS NA VIA DE ACESSO RÁPIDO DA SCI">
+    </div>
+  </div>
+
+  <div class="grupo g-f2">
+    <h2>Faísca 2</h2>
+    <div class="grid2">
+      <div class="campo"><label>BA-MC</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div class="campo"><label>BA-CE</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div class="campo"><label>BA-2</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div><label>Tempo (mm:ss)</label><input class="tempo" placeholder="mm:ss" maxlength="5"></div>
+    </div>
+  </div>
+
+  <div class="grupo g-f3">
+    <h2>Faísca 3</h2>
+    <div class="grid2">
+      <div class="campo"><label>BA-MC</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div class="campo"><label>BA-2</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div class="campo"><label>BA-2</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div><label>Tempo (mm:ss)</label><input class="tempo" placeholder="mm:ss" maxlength="5"></div>
+    </div>
+  </div>
+
+  <div class="grupo g-crs">
+    <h2>CRS</h2>
+    <div class="grid2">
+      <div class="campo"><label>BA-MC</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div class="campo"><label>BA-LR</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div class="campo"><label>BA-RE</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div class="campo"><label>BA-RE</label><input class="pessoa" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div><label>Tempo (mm:ss)</label><input class="tempo" placeholder="mm:ss" maxlength="5"></div>
+    </div>
+  </div>
+
+  <div class="sec-titulo">Textos do relatório</div>
+  <div class="txts">
+    <div><label>Observações</label><textarea id="t_obs">EXERCÍCIO EXECUTADO CONFORME OS NOVOS PADRÕES ESTABELECIDOS PELA ASUR</textarea></div>
+    <div><label>Resumo do exercício</label><textarea id="t_resumo">EXERCÍCIO DE POSICIONAMENTO ALINHADO PELO AUDITOR ASUR EM COORDENAÇÃO COM TWR, REA E APOC, PARA AFERIR PROFICIÊNCIA DA EQUIPE E FRASEOLOGIA DO BA-CE EM UM ACIONAMENTO PARA MAY DAY, MAY DAY</textarea></div>
+    <div><label>Considerações finais</label><textarea id="t_final">SEM ALTERAÇÃO</textarea></div>
+    <div><label>Coordenação TWR/COE/SCI</label><textarea id="t_coord">PREVIAMENTE REALIZADO CONTATO VIA RAMAL PARA ALINHAMENTO DO EXERCÍCIO COM SPE/TWR/APOC.</textarea></div>
+    <div><label>Acionamento</label><textarea id="t_acion">ACIONAMENTO EFETUADO PELA TWR PELO SAE.</textarea></div>
+    <div><label>Sistema de alarmes</label><textarea id="t_alarmes">ACIONAMENTO DO SAE COM TOQUE INTERMITENTE.</textarea></div>
+    <div><label>Comunicação / fraseologia</label><textarea id="t_fraseo">UTILIZADA FRASEOLOGIA AERONÁUTICA PADRÃO.</textarea></div>
+    <div><label>Deslocamento VTR's</label><textarea id="t_desl">DESLOCAMENTO OCORREU SEM INTERCORRÊNCIAS.</textarea></div>
+    <div><label>Visibilidade e superfície</label><textarea id="t_vis">CONDIÇÕES DE SUPERFÍCIE E VISIBILIDADE BOAS.</textarea></div>
+    <div><label>Procedimentos PCINC</label><textarea id="t_pcinc">EFETUADO CONFORME PREVÊ O PCINC.</textarea></div>
+    <div><label>Tempo resposta</label><textarea id="t_tempo">O EXERCÍCIO ATENDEU AS EXPECTATIVAS PREVISTAS.</textarea></div>
+    <div><label>Feedback COE</label><textarea id="t_fcoe">SEM APONTAMENTOS.</textarea></div>
+    <div><label>Feedback TWR</label><textarea id="t_ftwr">SEM APONTAMENTOS.</textarea></div>
+    <div><label>Feedback SCI</label><textarea id="t_fsci">SEM APONTAMENTOS.</textarea></div>
+  </div>
+
+  <div class="grid2" style="margin-top:18px">
+    <div class="campo">
+      <label for="chefe">Chefe de equipe</label>
+      <input id="chefe" placeholder="Digite o nome do chefe de equipe" autocomplete="off">
+    </div>
+    <div>
+      <label for="gs">GS / Embaixador</label>
+      <input id="gs" value="Gustavo Aurelio Costa" readonly tabindex="-1">
+    </div>
+    <div class="campo">
+      <label for="operador">Operador de comunicações</label>
+      <input id="operador" readonly tabindex="-1" placeholder="Sem APOC escalado nesta data">
+      <div class="hint">Preenchido automaticamente com o APOC escalado no dia. Não aparece no PDF.</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="reset" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary">Salvar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+
+  // Exemplo: no sistema real, a lista vem do cadastro de bombeiros e APOC no Neon.
+  const PESSOAS = [
+    { id: 1, nome: 'ICARO', funcao: 'BA-MC' },
+    { id: 2, nome: 'KEOMA DE PAULA VIANA', funcao: 'BA-CE' },
+    { id: 3, nome: 'EYNG', funcao: 'BA-2' },
+    { id: 4, nome: 'CLECIR', funcao: 'BA-MC' },
+    { id: 5, nome: 'LACOPO', funcao: 'BA-2' },
+    { id: 6, nome: 'PALEM', funcao: 'BA-2' },
+    { id: 7, nome: 'EDERSON', funcao: 'BA-MC' },
+    { id: 8, nome: 'ALISON', funcao: 'BA-LR' },
+    { id: 9, nome: 'JEAN', funcao: 'BA-RE' },
+    { id: 10, nome: 'VIEIRA', funcao: 'BA-RE' }
+  ];
+
+  // Busca de bombeiro e de chefe/operador
+  function ligaBusca(input) {
+    const box = input.closest('.campo').querySelector('.resultados');
+    input.addEventListener('input', () => {
+      input.dataset.pessoaId = '';
+      const t = input.value.trim().toLowerCase();
+      if (!t) { box.classList.remove('show'); return; }
+      const achados = PESSOAS.filter(p => (p.nome + ' ' + p.funcao).toLowerCase().includes(t));
+      box.innerHTML = achados.map(p => `<div data-id="${p.id}">${p.nome}<small>${p.funcao}</small></div>`).join('')
+        || '<div><small>Nenhum resultado</small></div>';
+      box.classList.add('show');
+    });
+    box.addEventListener('click', e => {
+      const d = e.target.closest('div[data-id]');
+      if (!d) return;
+      const p = PESSOAS.find(x => x.id == d.dataset.id);
+      input.dataset.pessoaId = p.id;
+      input.value = p.nome;
+      box.classList.remove('show');
+    });
+  }
+  document.querySelectorAll('input.pessoa').forEach(ligaBusca);
+  ligaBusca($('#chefe'));
+  // Operador de comunicações = APOC escalado na data (vem da escala diária no Neon)
+  const ESCALA_APOC = {}; // exemplo: { '2026-11-22': { id: 1, nome: '...' } }
+  function atualizaOperador() {
+    const apoc = ESCALA_APOC[$('#data').value];
+    const campo = $('#operador');
+    if (apoc) { campo.value = apoc.nome; campo.dataset.pessoaId = apoc.id; }
+    else { campo.value = ''; campo.dataset.pessoaId = ''; }
+  }
+
+  // Tempo em mm:ss enquanto digita
+  document.querySelectorAll('input.tempo').forEach(inp => {
+    inp.addEventListener('input', () => {
+      let v = inp.value.replace(/\D/g, '').slice(0, 4);
+      if (v.length > 2) v = v.slice(0, 2) + ':' + v.slice(2);
+      inp.value = v;
+    });
+  });
+
+  function agoraLocal() {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  }
+  function inicia() {
+    const iso = agoraLocal();
+    $('#data').value = iso.slice(0, 10);
+    $('#hora').value = iso.slice(11, 16);
+    $('#numero').value = 43;
+    atualizaOperador();
+  }
+  $('#data').addEventListener('change', atualizaOperador);
+  inicia();
+
+  function marca(el, msg) {
+    el.classList.toggle('invalid', !!msg);
+    const err = el.closest('div').querySelector('.err');
+    if (err) err.textContent = msg || '';
+    return !msg;
+  }
+
+  function valida() {
+    let ok = true;
+    ok &= marca($('#equipe'), $('#equipe').value ? '' : 'Selecione a equipe');
+    ok &= marca($('#data'), $('#data').value ? '' : 'Campo obrigatório');
+    ok &= marca($('#hora'), $('#hora').value ? '' : 'Campo obrigatório');
+    if (!$('#operador').dataset.pessoaId) {
+      ok = false;
+      $('#operador').classList.add('invalid');
+      $('#operador').closest('div').insertAdjacentHTML('beforeend', '<div class="err">Não há APOC escalado nesta data</div>');
+    }
+    document.querySelectorAll('.grupo').forEach(g => {
+      g.querySelectorAll('input.pessoa').forEach(i => {
+        const vazio = !i.dataset.pessoaId;
+        i.classList.toggle('invalid', vazio);
+        if (vazio) ok = false;
+      });
+      const t = g.querySelector('input.tempo');
+      const bom = /^([0-5]\d):([0-5]\d)$/.test(t.value);
+      t.classList.toggle('invalid', !bom);
+      if (!bom) ok = false;
+    });
+    return !!ok;
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os bombeiros e os tempos (mm:ss) destacados.';
+      return;
+    }
+    const grupos = [...document.querySelectorAll('.grupo')].map(g => ({
+      grupo: g.querySelector('h2').textContent,
+      integrantes: [...g.querySelectorAll('input.pessoa')].map(i => ({
+        funcao: i.closest('.campo').querySelector('label').textContent,
+        pessoaId: +i.dataset.pessoaId
+      })),
+      tempo: g.querySelector('input.tempo').value
+    }));
+    const registro = {
+      equipe: $('#equipe').value,
+      numero: +$('#numero').value,
+      data: $('#data').value,
+      hora: $('#hora').value,
+      local: $('#local').value.trim(),
+      grupos,
+      chefeId: $('#chefe').dataset.pessoaId ? +$('#chefe').dataset.pessoaId : null,
+      operadorId: $('#operador').dataset.pessoaId ? +$('#operador').dataset.pessoaId : null,
+      textos: {
+        observacoes: $('#t_obs').value.trim(),
+        resumo: $('#t_resumo').value.trim(),
+        consideracoesFinais: $('#t_final').value.trim()
+      }
+    };
+    status.className = 'ok';
+    status.innerHTML = 'Exercício validado. Assinaturas ficam para o Autentique; persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+  });
+
+  $('#cancelar').addEventListener('click', () => {
+    setTimeout(() => {
+      $('#status').className = ''; $('#status').textContent = '';
+      form.querySelectorAll('input.pessoa, #chefe, #operador').forEach(i => { i.value = ''; i.dataset.pessoaId = ''; });
+      form.querySelectorAll('input.tempo').forEach(i => i.value = '');
+      form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+      inicia();
+    }, 0);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novo BONA - Relatório de Ocorrências do SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #1a222b; --borda: #2c3945; --texto: #e6edf3;
+    --sec: #8b98a5; --acento: #f0883e; --ok: #3fb950; --erro: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--texto); font-size: 15px; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 8px 0 4px; }
+  .sub { color: var(--sec); margin: 0 0 16px; font-size: .9rem; }
+  fieldset { border: 1px solid var(--borda); background: var(--panel); border-radius: 10px;
+             padding: 14px; margin: 0 0 14px; }
+  legend { padding: 0 6px; font-weight: 600; color: var(--acento); }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .campo { display: flex; flex-direction: column; gap: 4px; }
+  .campo.largo { grid-column: 1 / -1; }
+  label { font-size: .85rem; color: var(--sec); }
+  input, select, textarea {
+    background: var(--bg); color: var(--texto); border: 1px solid var(--borda);
+    border-radius: 6px; padding: 9px 10px; font: inherit; width: 100%;
+  }
+  input[readonly] { color: var(--sec); }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--acento); outline-offset: 0; }
+  .linha { display: grid; gap: 8px; grid-template-columns: 1fr 1fr auto; align-items: end; margin-bottom: 8px; }
+  .linha .sigla { grid-column: auto; }
+  .resumo { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 12px; }
+  .resumo div { background: var(--bg); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; }
+  .resumo b { display: block; font-size: 1.2rem; color: var(--acento); }
+  button { background: var(--borda); color: var(--texto); border: 0; border-radius: 6px;
+           padding: 9px 14px; font: inherit; cursor: pointer; }
+  button:hover { filter: brightness(1.15); }
+  .btn-rem { background: #3a1f22; color: #ffb4ae; }
+  .principal { background: var(--acento); color: #111; font-weight: 700; width: 100%; padding: 13px; }
+  .aviso { color: var(--sec); font-size: .85rem; margin: 6px 0 0; }
+  #msg { margin-top: 12px; padding: 10px 12px; border-radius: 6px; display: none; }
+  #msg.ok { display: block; background: #12261a; color: var(--ok); border: 1px solid var(--ok); }
+  #msg.erro { display: block; background: #2a1517; color: var(--erro); border: 1px solid var(--erro); }
+  @media (max-width: 640px) {
+    .linha { grid-template-columns: 1fr; }
+    main { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Novo BONA - Relatório de Ocorrências do SESCINC</h1>
+  <p class="sub">MMS.BR.BA.FOR.003 · Revisão 00</p>
+
+  <form id="form" novalidate>
+
+    <fieldset>
+      <legend>Identificação e ocorrência</legend>
+      <div class="grid">
+        <div class="campo largo">
+          <label>Identificação do aeroporto</label>
+          <input type="text" value="SBNF - Aeroporto Internacional Ministro Victor Konder" readonly>
+        </div>
+        <div class="campo">
+          <label for="data">Data da ocorrência *</label>
+          <input type="date" id="data" required>
+        </div>
+        <div class="campo">
+          <label for="hora">Hora da ocorrência *</label>
+          <input type="text" id="hora" class="mascara-hora" maxlength="5" inputmode="numeric" placeholder="hh:mm" required>
+        </div>
+        <div class="campo">
+          <label for="equipe">Equipe *</label>
+          <select id="equipe" required>
+            <option value="">Selecione</option>
+            <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="numero">Nº da ocorrência *</label>
+          <input type="number" id="numero" min="1" required>
+        </div>
+        <div class="campo">
+          <label for="area">Área do evento (mapa de grade)</label>
+          <input type="text" id="area" placeholder="Ex.: T-60">
+        </div>
+        <div class="campo largo">
+          <label for="tipo">Tipo de ocorrência *</label>
+          <select id="tipo" required>
+            <option value="">Selecione...</option>
+            <option>FOGO EM VEGETAÇÃO</option>
+            <option>OUTRAS EMERGÊNCIAS/ACIONAMENTOS</option>
+            <option>REMOÇÃO/DISPERSÃO/CAPTURA DE ANIMAIS OU INSETOS</option>
+            <option>EMERGÊNCIA NAS EDIFICAÇÕES/INSTALAÇÕES AEROPORTUÁRIAS</option>
+            <option>TESTE DOS SISTEMAS DE AGENTES EXTINTORES DO CCI</option>
+            <option>EMERGÊNCIA COM MATERIAIS PERIGOSOS</option>
+            <option>EMERGÊNCIA MÉDICA</option>
+            <option>MISSÃO PRESIDENCIAL</option>
+            <option>EMERGÊNCIA AERONÁUTICA</option>
+            <option>INCÊNDIO EM INSTALAÇÕES AEROPORTUÁRIAS</option>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Bombeiros envolvidos</legend>
+      <div class="resumo">
+        <div>Bombeiros envolvidos<b id="qtd-bombeiros">0</b></div>
+      </div>
+      <div id="lista-bombeiros"></div>
+      <button type="button" id="add-bombeiro">+ Adicionar bombeiro</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Vítimas</legend>
+      <div class="grid">
+        <div class="campo">
+          <label for="fatais">Fatais</label>
+          <input type="number" id="fatais" min="0" value="0">
+        </div>
+        <div class="campo">
+          <label for="feridas">Feridas</label>
+          <input type="number" id="feridas" min="0" value="0">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Cronologia da ocorrência</legend>
+      <div class="grid">
+        <div class="campo">
+          <label for="t-acion">Acionamento *</label>
+          <input type="text" id="t-acion" class="mascara-hora" maxlength="5" inputmode="numeric" placeholder="hh:mm" required>
+        </div>
+        <div class="campo">
+          <label for="t-saida">Hora de saída</label>
+          <input type="text" id="t-saida" class="mascara-hora" maxlength="5" inputmode="numeric" placeholder="hh:mm">
+        </div>
+        <div class="campo">
+          <label for="t-chegada">Hora de chegada no local</label>
+          <input type="text" id="t-chegada" class="mascara-hora" maxlength="5" inputmode="numeric" placeholder="hh:mm">
+        </div>
+        <div class="campo">
+          <label for="t-termino">Hora de término da ocorrência</label>
+          <input type="text" id="t-termino" class="mascara-hora" maxlength="5" inputmode="numeric" placeholder="hh:mm">
+        </div>
+        <div class="campo">
+          <label for="t-retorno">Hora de retorno à SCI</label>
+          <input type="text" id="t-retorno" class="mascara-hora" maxlength="5" inputmode="numeric" placeholder="hh:mm">
+        </div>
+        <div class="campo">
+          <label>Tempo gasto no atendimento (automático)</label>
+          <input type="text" id="tempo" readonly placeholder="hh:mm">
+        </div>
+      </div>
+      <p class="aviso">O tempo gasto é calculado como retorno à SCI menos acionamento.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Descrições</legend>
+      <div class="grid">
+        <div class="campo largo">
+          <label for="desc-acionamento">Descrição sucinta da ocorrência / acionamento</label>
+          <textarea id="desc-acionamento"></textarea>
+        </div>
+        <div class="campo largo">
+          <label for="desc-atuacao">Descrição sucinta da atuação da equipe do SESCINC</label>
+          <textarea id="desc-atuacao" style="min-height:160px"></textarea>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Recursos utilizados</legend>
+      <div class="grid">
+        <div class="campo largo">
+          <label for="veiculos">Veículos utilizados</label>
+          <textarea id="veiculos" placeholder="Ex.: CRS"></textarea>
+        </div>
+        <div class="campo">
+          <label for="lge">Agentes extintores - LGE</label>
+          <input type="number" id="lge" min="0" value="0">
+        </div>
+        <div class="campo">
+          <label for="pq">Agentes extintores - PQ</label>
+          <input type="number" id="pq" min="0" value="0">
+        </div>
+        <div class="campo largo">
+          <label for="outros">Outros recursos utilizados</label>
+          <textarea id="outros"></textarea>
+        </div>
+      </div>
+    </fieldset>
+
+    <p class="aviso">A assinatura do chefe de equipe fica fora do formulário, e será tratada pelo Autentique.</p>
+
+    <button type="submit" class="principal">Registrar BONA</button>
+    <div id="msg"></div>
+  </form>
+</main>
+
+<script>
+  const FUNCOES = {
+    'BA-CE': 'Bombeiro de Aeródromo Chefe de Equipe de Serviço',
+    'BA-LR': 'Bombeiro de Aeródromo Líder de Resgate',
+    'BA-MC': 'Bombeiro de Aeródromo Motorista/Operador de CCI',
+    'BA-2': 'Bombeiro de Aeródromo'
+  };
+
+  // Máscara hh:mm
+  document.addEventListener('input', e => {
+    if (e.target.classList.contains('mascara-hora')) {
+      let v = e.target.value.replace(/\D/g, '').slice(0, 4);
+      if (v.length > 2) v = v.slice(0, 2) + ':' + v.slice(2);
+      e.target.value = v;
+    }
+    if (e.target.closest('#lista-bombeiros') || e.target.id === 'lista-bombeiros') atualizarQtd();
+  });
+
+  // Bombeiros: nome + função (sigla)
+  function novaLinhaBombeiro() {
+    const div = document.createElement('div');
+    div.className = 'linha';
+    div.innerHTML = `
+      <div class="campo"><label>Nome</label><input type="text" class="nome"></div>
+      <div class="campo"><label>Função</label>
+        <select class="funcao">
+          <option value="">Selecione</option>
+          ${Object.keys(FUNCOES).map(k => `<option value="${k}">${k} - ${FUNCOES[k]}</option>`).join('')}
+        </select>
+      </div>
+      <button type="button" class="btn-rem">Remover</button>`;
+    document.getElementById('lista-bombeiros').appendChild(div);
+    atualizarQtd();
+  }
+
+  function atualizarQtd() {
+    const n = [...document.querySelectorAll('#lista-bombeiros .nome')].filter(i => i.value.trim()).length;
+    document.getElementById('qtd-bombeiros').textContent = n;
+  }
+
+  document.getElementById('add-bombeiro').addEventListener('click', novaLinhaBombeiro);
+  document.addEventListener('click', e => {
+    if (e.target.classList.contains('btn-rem')) {
+      e.target.closest('.linha').remove();
+      atualizarQtd();
+    }
+  });
+  document.addEventListener('change', e => { if (e.target.classList.contains('nome')) atualizarQtd(); });
+  novaLinhaBombeiro();
+
+  // Tempo gasto = retorno - acionamento (aceita virada de dia)
+  function paraMin(s) {
+    const m = /^(\d{2}):(\d{2})$/.exec(s || '');
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  }
+  function calcularTempo() {
+    const a = paraMin(document.getElementById('t-acion').value);
+    const r = paraMin(document.getElementById('t-retorno').value);
+    const campo = document.getElementById('tempo');
+    if (a === null || r === null) { campo.value = ''; return; }
+    let d = r - a;
+    if (d < 0) d += 24 * 60;
+    campo.value = String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0');
+  }
+  ['t-acion', 't-retorno'].forEach(id =>
+    document.getElementById(id).addEventListener('input', calcularTempo));
+
+  // Validação e registro
+  const form = document.getElementById('form');
+  const msg = document.getElementById('msg');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const obrigatorios = ['data', 'hora', 'equipe', 'numero', 'tipo', 't-acion'];
+    const faltando = obrigatorios.filter(id => !document.getElementById(id).value.trim());
+    if (faltando.length) {
+      msg.className = 'erro';
+      msg.textContent = 'Preencha os campos obrigatórios marcados com *.';
+      return;
+    }
+    if (atualizarQtd() || document.querySelectorAll('#lista-bombeiros .nome')[0] === undefined) {}
+    const n = Number(document.getElementById('qtd-bombeiros').textContent);
+    if (n === 0) {
+      msg.className = 'erro';
+      msg.textContent = 'Informe ao menos um bombeiro envolvido.';
+      return;
+    }
+    msg.className = 'ok';
+    msg.textContent = 'BONA validado. A gravação no banco ainda não está conectada.';
+  });
+</script>
+</body>
+</html>

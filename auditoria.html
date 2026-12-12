@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditoria de exclusões - SCI NVT</title>
+<meta name="claude:search" content="Auditoria de exclusões: consulta de quem excluiu cada registro, módulo, período e horário de Brasília.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  h1 { font-size:1.2rem; margin:0 0 4px; color:var(--acento2); }
+  .sub { color:var(--sec); font-size:.8rem; margin:0 0 16px; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .filtros { display:grid; grid-template-columns: 1fr 200px 170px 170px auto auto; gap:12px; align-items:end; }
+  @media (max-width:900px){ .filtros { grid-template-columns:1fr; } }
+  label { display:block; font-size:.7rem; color:var(--sec); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+  input, select { width:100%; background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font:inherit; }
+  button { font:inherit; border:1px solid var(--borda); background:transparent; color:var(--texto); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.primario { background:var(--acento); border-color:var(--acento); color:#fff; font-weight:600; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+  table { width:100%; border-collapse:collapse; font-size:.84rem; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--borda); }
+  th { color:var(--sec); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+  .aviso { color:var(--sec); font-size:.8rem; margin:0 0 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Auditoria de exclusões</h1>
+  <p class="sub">Consulte quem excluiu cada registro e quando a exclusão aconteceu.</p>
+
+  <div class="bloco">
+    <p class="aviso">O histórico registra exclusões a partir da ativação da auditoria. Exclusões anteriores não têm autoria recuperada. Os horários seguem Brasília.</p>
+    <div class="filtros">
+      <div><label for="pesquisa">Pesquisar</label><input id="pesquisa" placeholder="Pesquisar"></div>
+      <div><label for="modulo">Módulo</label>
+        <select id="modulo"><option value="">Todos os módulos</option><option>LRO/Ocorrências</option><option>Inspeções</option><option>Solicitações</option><option>Movimentações</option><option>Cadastros</option></select>
+      </div>
+      <div><label for="ini">Data inicial</label><input id="ini" type="date"></div>
+      <div><label for="fim">Data final</label><input id="fim" type="date"></div>
+      <div><button type="button" class="primario" id="filtrar">Filtrar</button></div>
+      <div><button type="button" id="atualizar">Atualizar</button></div>
+    </div>
+  </div>
+
+  <div class="bloco">
+    <table>
+      <thead><tr><th>Data e hora (Brasília)</th><th>Módulo</th><th>Registro</th><th>Excluído por</th></tr></thead>
+      <tbody id="linhas"><tr><td colspan="4" class="vazio">Nenhuma exclusão registrada.</td></tr></tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

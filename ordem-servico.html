@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nova Ordem de Serviço - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 620px; margin: 24px auto; padding: 0 16px; }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 18px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .campo { margin-bottom: 4px; position: relative; }
+  label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 6px; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid, textarea.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .hint { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .selecionado { font-size: .72rem; color: var(--ok); margin-top: 4px; }
+  .resultados {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; max-height: 200px; overflow-y: auto; display: none;
+  }
+  .resultados.show { display: block; }
+  .resultados div { padding: 10px 12px; cursor: pointer; font-size: .9rem; }
+  .resultados div:hover { background: var(--field); }
+  .resultados small { display: block; color: var(--muted); font-size: .72rem; }
+  .upload {
+    border: 1px dashed var(--border); border-radius: 10px; background: var(--field); cursor: pointer;
+    padding: 22px; text-align: center; color: var(--muted); font-size: .85rem; position: relative; display: block;
+  }
+  .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .thumbs img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Registros Diários</header>
+<main>
+<form id="form" novalidate>
+  <h1>Nova Ordem de Serviço</h1>
+
+  <div class="grid">
+    <div>
+      <label for="numeroSci">Número SCI</label>
+      <input id="numeroSci" readonly tabindex="-1">
+      <div class="hint">Numeração automática por ano</div>
+    </div>
+    <div>
+      <label for="emissao">Data de Emissão <span class="req">*</span></label>
+      <input id="emissao" type="date" required>
+      <div class="err"></div>
+    </div>
+
+    <div class="full">
+      <label for="numeroCliente">Número da ordem do cliente</label>
+      <input id="numeroCliente" placeholder="Número informado pelo cliente">
+    </div>
+
+    <div class="full campo">
+      <label for="buscaSolicitante">Solicitante <span class="req">*</span></label>
+      <input id="buscaSolicitante" placeholder="Buscar bombeiro ou APOC..." autocomplete="off">
+      <div class="resultados" id="resultados"></div>
+      <div class="selecionado" id="solicitanteSel"></div>
+      <div class="err"></div>
+    </div>
+
+    <div>
+      <label for="equipe">Equipe</label>
+      <select id="equipe">
+        <option value="">Selecione</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+      </select>
+    </div>
+    <div>
+      <label for="prioridade">Prioridade</label>
+      <select id="prioridade">
+        <option>Baixa</option>
+        <option selected>Média</option>
+        <option>Alta</option>
+        <option>Urgente</option>
+      </select>
+    </div>
+
+    <div class="full">
+      <label for="local">Local do problema</label>
+      <input id="local" placeholder="Ex: Hangar, Terminal de Passageiros, Pátio de Manobras, Seção Administrativa...">
+    </div>
+
+    <div class="full">
+      <label for="descricao">Descrição do Serviço <span class="req">*</span></label>
+      <textarea id="descricao" placeholder="Descreva o serviço..."></textarea>
+      <div class="err"></div>
+    </div>
+
+    <div class="full">
+      <label>Imagens do Problema</label>
+      <label class="upload">
+        <span id="uploadTexto">🖼 Adicionar imagem</span>
+        <input type="file" accept="image/*" multiple id="imagens">
+      </label>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="full">
+      <label for="obs">Observações</label>
+      <textarea id="obs" placeholder="Observações..."></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="reset" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary">Salvar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+
+  // Exemplos: no sistema real, a numeração vem do Neon e a lista de pessoas do cadastro.
+  const PROXIMO_NUMERO = 13;
+  const PESSOAS = [
+    { id: 1, nome: 'Michael Alexandre de Azevedo', nomeGuerra: 'Alexandre', funcao: 'BA-CE' }
+  ];
+  let solicitante = null;
+
+  function numeroSci() {
+    const ano = ($('#emissao').value || new Date().toISOString()).slice(0, 4);
+    $('#numeroSci').value = 'OS SCI-' + String(PROXIMO_NUMERO).padStart(3, '0') + '/' + ano;
+  }
+
+  function agoraLocal() {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  }
+  $('#emissao').value = agoraLocal().slice(0, 10);
+  numeroSci();
+  $('#emissao').addEventListener('change', numeroSci);
+
+  // Busca de solicitante
+  const busca = $('#buscaSolicitante');
+  busca.addEventListener('input', () => {
+    solicitante = null; $('#solicitanteSel').textContent = '';
+    const t = busca.value.trim().toLowerCase();
+    const box = $('#resultados');
+    if (!t) { box.classList.remove('show'); return; }
+    const achados = PESSOAS.filter(p => (p.nome + ' ' + p.nomeGuerra + ' ' + p.funcao).toLowerCase().includes(t));
+    box.innerHTML = achados.map(p => `<div data-id="${p.id}">${p.nome}<small>${p.funcao}</small></div>`).join('')
+      || '<div><small>Nenhum resultado</small></div>';
+    box.classList.add('show');
+  });
+  $('#resultados').addEventListener('click', e => {
+    const d = e.target.closest('div[data-id]');
+    if (!d) return;
+    solicitante = PESSOAS.find(p => p.id == d.dataset.id);
+    busca.value = solicitante.nome + ' - ' + solicitante.funcao;
+    $('#solicitanteSel').textContent = solicitante.nome + ' · ' + solicitante.funcao;
+    $('#resultados').classList.remove('show');
+  });
+
+  // Imagens do problema (várias)
+  $('#imagens').addEventListener('change', e => {
+    const box = $('#thumbs');
+    box.innerHTML = '';
+    [...e.target.files].forEach(file => {
+      const r = new FileReader();
+      r.onload = ev => { const img = new Image(); img.src = ev.target.result; box.appendChild(img); };
+      r.readAsDataURL(file);
+    });
+    $('#uploadTexto').textContent = e.target.files.length + ' imagem(ns) selecionada(s)';
+  });
+
+  function marca(el, msg) {
+    el.classList.toggle('invalid', !!msg);
+    const err = el.closest('div').querySelector('.err');
+    if (err) err.textContent = msg || '';
+    return !msg;
+  }
+
+  function valida() {
+    let ok = true;
+    ok &= marca($('#emissao'), $('#emissao').value ? '' : 'Campo obrigatório');
+    ok &= marca(busca, solicitante ? '' : 'Selecione o solicitante');
+    ok &= marca($('#descricao'), $('#descricao').value.trim() ? '' : 'Campo obrigatório');
+    return !!ok;
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os campos obrigatórios destacados.';
+      return;
+    }
+    const registro = {
+      numeroSci: $('#numeroSci').value,
+      dataEmissao: $('#emissao').value,
+      numeroOrdemCliente: $('#numeroCliente').value.trim(),
+      solicitanteId: solicitante.id,
+      equipe: $('#equipe').value,
+      prioridade: $('#prioridade').value,
+      localProblema: $('#local').value.trim(),
+      descricaoServico: $('#descricao').value.trim(),
+      quantidadeImagens: $('#imagens').files.length,
+      observacoes: $('#obs').value.trim()
+    };
+    status.className = 'ok';
+    status.innerHTML = 'Ordem de serviço validada. Persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+  });
+
+  $('#cancelar').addEventListener('click', () => {
+    setTimeout(() => {
+      $('#status').className = ''; $('#status').textContent = '';
+      solicitante = null; $('#solicitanteSel').textContent = '';
+      $('#thumbs').innerHTML = ''; $('#uploadTexto').textContent = '🖼 Adicionar imagem';
+      form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+      form.querySelectorAll('.err').forEach(el => el.textContent = '');
+      $('#emissao').value = agoraLocal().slice(0, 10);
+      numeroSci();
+    }, 0);
+  });
+</script>
+</body>
+</html>

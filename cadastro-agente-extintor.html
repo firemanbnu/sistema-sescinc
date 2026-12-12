@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentes Extintores - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 760px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; }
+  #aba-cadastro { order: -1; margin-bottom: 18px; }
+  .abas { display: flex; gap: 8px; margin-bottom: 14px; order: -2; }
+  .aba-btn { padding: 9px 18px; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  .aba-btn.ativa { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 18px; }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(2, 1fr); }
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .actions .esq { margin-right: auto; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  button.perigo { color: var(--danger); border-color: #5a2a2f; }
+  button:hover { filter: brightness(1.1); }
+  .oculto { display: none !important; }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+
+  /* Lista */
+  .lista { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .lista-topo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .lista-topo input { flex: 1; min-width: 200px; }
+  .contagem { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+  .tabela { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; background: var(--panel); }
+  tr:last-child td { border-bottom: 0; }
+  tr.linha { cursor: pointer; }
+  tr.linha:hover td { background: rgba(91,140,255,.08); }
+  tr.linha.ativa td { background: rgba(91,140,255,.16); }
+  .sem { color: var(--muted); font-style: italic; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: rgba(76,212,154,.14); color: var(--ok); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Cadastros · Agentes Extintores</header>
+<main>
+
+<div class="abas">
+  <button type="button" class="aba-btn ativa" data-aba="lista">Cadastrados</button>
+  <button type="button" class="aba-btn" data-aba="cadastro">Cadastrar</button>
+</div>
+<section class="lista" id="aba-lista">
+  <div class="lista-topo">
+    <input id="busca" placeholder="Pesquisar por produto, tipo, marca ou lote">
+    <button type="button" class="primary" id="btn-novo">+ Novo agente</button>
+  </div>
+  <p class="contagem" id="contagem"></p>
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Marca do agente</th><th>Produto</th><th>Tipo</th><th>Quantidade</th><th>Lote</th><th>Validade</th><th>Status</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="contagem" style="margin:10px 0 0">Clique em um agente para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+</section>
+
+<section id="aba-cadastro" class="oculto">
+<form id="form" novalidate>
+  <h1 id="titulo">Novo Agente Extintor</h1>
+  <div class="grid">
+    <div>
+      <label for="produto">Produto <span class="req">*</span></label>
+      <select id="produto" required>
+        <option value="LGE">LGE</option>
+        <option value="Pó Químico Seco">Pó Químico Seco</option>
+      </select>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="tipo">Tipo <span class="req">*</span></label>
+      <input id="tipo" value="Agente Extintor Principal" required>
+      <div class="err"></div>
+    </div>
+
+    <div>
+      <label for="marca">Marca do agente</label>
+      <input id="marca" placeholder="Ex: Buckeye, Amerex, Kidde">
+    </div>
+    <div>
+      <label for="lote">Lote</label>
+      <input id="lote">
+    </div>
+
+    <div>
+      <label for="dosagem">Dosagem</label>
+      <select id="dosagem">
+        <option value="">Selecione...</option>
+      </select>
+    </div>
+    <div>
+      <label for="classe">Classe</label>
+      <select id="classe">
+        <option value="">Selecione...</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="fabricacao">Fabricação <span class="req">*</span></label>
+      <input id="fabricacao" type="date" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="validade">Validade <span class="req">*</span></label>
+      <input id="validade" type="date" required>
+      <div class="err"></div>
+    </div>
+
+    <div>
+      <label for="localizacao">Localização</label>
+      <select id="localizacao">
+        <option value="">Selecione...</option>
+      </select>
+    </div>
+    <div>
+      <label for="recipiente">Recipiente</label>
+      <input id="recipiente" placeholder="Ex: Bombona 20 L ou barrica 50 kg">
+    </div>
+
+    <div>
+      <label for="qtdRecipientes">Quantidade de recipientes</label>
+      <input id="qtdRecipientes" type="number" min="0" value="0">
+    </div>
+    <div>
+      <label for="capRecipiente">Capacidade por recipiente</label>
+      <input id="capRecipiente" type="number" min="0" value="0">
+    </div>
+
+    <div>
+      <label for="quantidade">Quantidade</label>
+      <input id="quantidade" type="number" min="0" value="0">
+      <div class="hint" style="font-size:.72rem;color:var(--muted);margin-top:4px">Sugerida: recipientes × capacidade</div>
+    </div>
+    <div>
+      <label for="unidade">Unidade</label>
+      <select id="unidade">
+        <option>Litros</option>
+        <option>Quilogramas</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="statusAgente">Status</label>
+      <select id="statusAgente">
+        <option>Disponível</option>
+        <option>Em uso</option>
+        <option>Vencido</option>
+        <option>Descartado</option>
+      </select>
+    </div>
+
+    <div class="full">
+      <label for="obs">Observações</label>
+      <textarea id="obs"></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="perigo oculto esq" id="excluir">Excluir agente</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary" id="salvar">Criar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</section>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Agentes extintores cadastrados (dados da imagem enviada: validade do lote de LGE da Kidde usa a data de laboratório).
+  let registros = [
+    { id: 1, produto: 'Pó Químico Seco', tipo: 'Agente Extintor Complementar', marcaAgente: 'EXTINORPI', lote: '316', dosagem: '', classe: '', fabricacao: '', validade: '2030-06-01', localizacao: '', recipiente: '', quantidadeRecipientes: 0, capacidadePorRecipiente: 0, quantidade: 500, unidade: 'Quilogramas', status: 'Disponível', observacoes: '' },
+    { id: 2, produto: 'Pó Químico Seco', tipo: 'Agente Extintor Complementar', marcaAgente: 'KIDDE', lote: '03', dosagem: '', classe: '', fabricacao: '', validade: '2028-07-17', localizacao: '', recipiente: '', quantidadeRecipientes: 0, capacidadePorRecipiente: 0, quantidade: 600, unidade: 'Quilogramas', status: 'Disponível', observacoes: '' },
+    { id: 3, produto: 'LGE', tipo: 'Agente Extintor Principal', marcaAgente: 'FIREKILL', lote: '80/19G', dosagem: '', classe: '', fabricacao: '', validade: '2027-10-21', localizacao: '', recipiente: '', quantidadeRecipientes: 0, capacidadePorRecipiente: 0, quantidade: 640, unidade: 'Litros', status: 'Disponível', observacoes: '' },
+    { id: 4, produto: 'LGE', tipo: 'Agente Extintor Principal', marcaAgente: 'KIDDE', lote: 'B-2273/E', dosagem: '', classe: '', fabricacao: '', validade: '2027-01-22', localizacao: '', recipiente: '', quantidadeRecipientes: 0, capacidadePorRecipiente: 0, quantidade: 2480, unidade: 'Litros', status: 'Disponível', observacoes: 'Validade laboratorial: 22/01/2027 · Validade do fogo: 22/01/2028' }
+  ];
+  let editandoId = null;
+  let proximoId = 5;
+
+  // Quantidade sugerida = recipientes × capacidade (editável)
+  function sugereQuantidade() {
+    const total = (+$('#qtdRecipientes').value || 0) * (+$('#capRecipiente').value || 0);
+    $('#quantidade').value = total;
+  }
+  $('#qtdRecipientes').addEventListener('input', sugereQuantidade);
+  $('#capRecipiente').addEventListener('input', sugereQuantidade);
+
+  function valida() {
+    let ok = true;
+    form.querySelectorAll('[required]').forEach(el => {
+      const vazio = !el.value.trim();
+      el.classList.toggle('invalid', vazio);
+      el.closest('div').querySelector('.err').textContent = vazio ? 'Campo obrigatório' : '';
+      if (vazio) ok = false;
+    });
+    const f = $('#fabricacao').value, v = $('#validade').value;
+    if (f && v && v < f) {
+      ok = false;
+      $('#validade').classList.add('invalid');
+      $('#validade').closest('div').querySelector('.err').textContent = 'Validade anterior à fabricação';
+    }
+    return ok;
+  }
+
+  function coletar() {
+    return {
+      produto: $('#produto').value,
+      tipo: $('#tipo').value.trim(),
+      marcaAgente: $('#marca').value.trim(),
+      lote: $('#lote').value.trim(),
+      dosagem: $('#dosagem').value,
+      classe: $('#classe').value,
+      fabricacao: $('#fabricacao').value,
+      validade: $('#validade').value,
+      localizacao: $('#localizacao').value,
+      recipiente: $('#recipiente').value.trim(),
+      quantidadeRecipientes: +$('#qtdRecipientes').value,
+      capacidadePorRecipiente: +$('#capRecipiente').value,
+      quantidade: +$('#quantidade').value,
+      unidade: $('#unidade').value,
+      status: $('#statusAgente').value,
+      observacoes: $('#obs').value.trim()
+    };
+  }
+
+  function preencher(r) {
+    $('#produto').value = r.produto || 'LGE';
+    $('#tipo').value = r.tipo || 'Agente Extintor Principal';
+    $('#marca').value = r.marcaAgente || '';
+    $('#lote').value = r.lote || '';
+    $('#dosagem').value = r.dosagem || '';
+    $('#classe').value = r.classe || '';
+    $('#fabricacao').value = r.fabricacao || '';
+    $('#validade').value = r.validade || '';
+    $('#localizacao').value = r.localizacao || '';
+    $('#recipiente').value = r.recipiente || '';
+    $('#qtdRecipientes').value = r.quantidadeRecipientes ?? 0;
+    $('#capRecipiente').value = r.capacidadePorRecipiente ?? 0;
+    $('#quantidade').value = r.quantidade ?? 0;
+    $('#unidade').value = r.unidade || 'Litros';
+    $('#statusAgente').value = r.status || 'Disponível';
+    $('#obs').value = r.observacoes || '';
+  }
+
+  // ===== Lista =====
+  const UNIDADE_ABREV = { 'Quilogramas': 'kg', 'Litros': 'L' };
+  const fmtData = v => v ? v.split('-').reverse().join('/') : '';
+  function desenharLista() {
+    const q = $('#busca').value.trim().toLowerCase();
+    const lista = registros.filter(r =>
+      !q || [r.produto, r.tipo, r.marcaAgente, r.lote].some(v => (v || '').toLowerCase().includes(q))
+    ).sort((a, b) => (a.tipo || '').localeCompare(b.tipo || ''));
+    $('#contagem').textContent = `${lista.length} de ${registros.length} agentes`;
+    $('#corpo').innerHTML = lista.length ? lista.map(r => `
+      <tr class="linha ${r.id === editandoId ? 'ativa' : ''}" data-id="${r.id}">
+        <td><b>${esc(r.marcaAgente)}</b></td>
+        <td>${esc(r.produto)}</td>
+        <td>${esc(r.tipo)}</td>
+        <td>${esc(r.quantidade)} ${esc(UNIDADE_ABREV[r.unidade] || '')}</td>
+        <td>${esc(r.lote)}</td>
+        <td>${esc(fmtData(r.validade))}</td>
+        <td><span class="badge">${esc(r.status)}</span></td>
+      </tr>`).join('')
+      : '<tr><td colspan="7" class="sem">Nenhum agente extintor cadastrado ainda</td></tr>';
+  }
+
+  function modoEdicao(r) {
+    editandoId = r ? r.id : null;
+    form.reset();
+    form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    form.querySelectorAll('.err').forEach(el => el.textContent = '');
+    $('#status').className = ''; $('#status').textContent = '';
+    if (r) {
+      preencher(r);
+      $('#titulo').textContent = 'Editando: ' + (r.tipo || 'agente');
+      $('#salvar').textContent = 'Salvar alterações';
+      $('#excluir').classList.remove('oculto');
+    } else {
+      $('#titulo').textContent = 'Novo Agente Extintor';
+      $('#salvar').textContent = 'Criar';
+      $('#excluir').classList.add('oculto');
+    }
+    desenharLista();
+  }
+
+  $('#busca').addEventListener('input', desenharLista);
+  $('#btn-novo').addEventListener('click', () => abrirCadastro(null));
+  $('#corpo').addEventListener('click', e => {
+    const tr = e.target.closest('tr.linha');
+    if (!tr) return;
+    const r = registros.find(x => String(x.id) === tr.dataset.id);
+    if (r) abrirCadastro(r);
+  });
+
+  // ===== Salvar =====
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os campos obrigatórios destacados.';
+      return;
+    }
+    const edicao = editandoId !== null;
+    const dados = coletar();
+    if (edicao) registros = registros.map(r => r.id === editandoId ? { ...r, ...dados } : r);
+    else registros.push({ id: proximoId++, ...dados });
+    status.className = 'ok';
+    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Cadastro validado nesta sessão.') +
+      ' A gravação no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(dados, null, 2) + '</pre>';
+    desenharLista();
+  });
+
+  // ===== Excluir =====
+  $('#excluir').addEventListener('click', () => {
+    const r = registros.find(x => x.id === editandoId);
+    if (!r) return;
+    if (!confirm(`Excluir ${r.tipo} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    registros = registros.filter(x => x.id !== editandoId);
+    modoEdicao(null);
+    mostrarAba('lista');
+  });
+
+  // ===== Cancelar =====
+  $('#cancelar').addEventListener('click', () => { modoEdicao(null); mostrarAba('lista'); });
+
+  // ===== Abas: Cadastrados (padrão, aberta ao carregar) e Cadastrar =====
+  // Ao editar um item, o formulário aparece em cima e a lista continua embaixo.
+  function mostrarAba(nome) {
+    document.querySelectorAll('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+    const editando = editandoId !== null;
+    $('#aba-lista').classList.toggle('oculto', nome === 'cadastro' && !editando);
+    $('#aba-cadastro').classList.toggle('oculto', nome === 'lista' && !editando);
+    if (nome === 'lista') desenharLista();
+  }
+  function abrirCadastro(r) {
+    modoEdicao(r);
+    mostrarAba(r ? 'lista' : 'cadastro');
+  }
+  document.querySelectorAll('.aba-btn').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (btn.dataset.aba === 'cadastro') modoEdicao(null);
+      mostrarAba(btn.dataset.aba);
+    }));
+
+  modoEdicao(null);
+  mostrarAba('lista');
+</script>
+</body>
+</html>

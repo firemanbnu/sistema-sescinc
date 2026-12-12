@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escala - SESCINC</title>
+<meta name="claude:search" content="Escala diária e mensal da equipe SESCINC no aeródromo de Navegantes: efetivo disponível por turno, guarnições, afastamentos e substituições lançados na movimentação.">
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a; --warn: #f0b429;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1rem;
+  }
+  main { max-width: 1200px; margin: 12px auto; padding: 0 12px; }
+  .abas { display: flex; gap: 8px; margin-bottom: 12px; }
+  .aba-btn { padding: 9px 18px; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  .aba-btn.ativa { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  .painel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .oculto { display: none !important; }
+  h1 { font-size: 1.05rem; margin: 0 0 10px; }
+  .banner { border: 1px solid var(--accent); background: var(--field); border-radius: 8px; padding: 8px 12px; font-size: .84rem; margin-bottom: 12px; }
+  .banner.alerta { border-color: var(--warn); }
+  .grid3 { display: grid; gap: 10px 14px; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 10px; }
+  .grid6 { display: grid; gap: 10px 14px; grid-template-columns: repeat(6, 1fr); margin-bottom: 10px; }
+  @media (max-width: 900px) { .grid3, .grid6, .duas, .guarn, .mensal-grid { grid-template-columns: 1fr !important; } }
+  label { display: block; font-size: .68rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select {
+    width: 100%; padding: 8px 10px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px; font-size: .9rem; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  input[readonly] { color: var(--muted); }
+  .campo { position: relative; }
+  .resultados {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 7px; margin-top: 3px; max-height: 200px; overflow-y: auto; display: none;
+  }
+  .resultados.show { display: block; }
+  .resultados div { padding: 7px 10px; cursor: pointer; font-size: .86rem; }
+  .resultados div:hover { background: var(--field); }
+  .resultados small { display: block; color: var(--muted); font-size: .68rem; }
+  .sec { margin: 12px 0 8px; color: var(--accent); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--field); }
+  .card h3 { font-size: .85rem; margin: 0 0 8px; }
+  .duas { display: grid; gap: 12px; grid-template-columns: 2fr 1fr; }
+  .guarn { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
+  .slot { margin-bottom: 8px; }
+  .membro { display: grid; grid-template-columns: 78px 1fr 26px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .mensal-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .lista-ef { max-height: 330px; overflow-y: auto; }
+  .linha-ef { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: .84rem; }
+  .linha-ef:last-child { border-bottom: 0; }
+  .chip { font-size: .68rem; padding: 2px 8px; border-radius: 999px; background: rgba(76,212,154,.14); color: var(--ok); white-space: nowrap; }
+  .chip.azul { background: rgba(91,140,255,.16); color: var(--accent); }
+  .chip.vermelho { background: rgba(255,107,107,.14); color: var(--danger); }
+  .sem { color: var(--muted); font-style: italic; font-size: .84rem; }
+  .ajuste { display: grid; grid-template-columns: 1.2fr 1.4fr 1.4fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 900px) { .ajuste { grid-template-columns: 1fr; } }
+  button {
+    padding: 8px 14px; border-radius: 7px; font-size: .86rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sec { padding: 5px 10px; font-size: .78rem; }
+  .btn-x { background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: .9rem; padding: 2px 6px; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  #status { margin-top: 10px; padding: 9px 12px; border-radius: 7px; display: none; font-size: .86rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .76rem; color: var(--muted); }
+  header.topo { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .topo-titulo { font-weight: 700; font-size: 1rem; }
+  .topo-acoes { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #e8793a; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }
+  .rodape { text-align: center; color: var(--muted); font-size: .72rem; padding: 18px 12px 24px; }
+  .painel, form, .card { border-radius: 14px; }
+</style>
+</head>
+<body>
+<header class="topo"><span class="topo-titulo">Escalas</span><span class="topo-acoes"><span>Alexandre</span><span class="avatar">A</span></span></header>
+<main>
+
+<div class="abas">
+  <button type="button" class="aba-btn" data-aba="mensal">Escala Mensal</button>
+  <button type="button" class="aba-btn ativa" data-aba="diaria">Escala Diária</button>
+  <label style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);cursor:pointer">
+    <input type="checkbox" id="admin"> Administrador pleno (todas as equipes)
+  </label>
+</div>
+
+<!-- ===================== ESCALA MENSAL ===================== -->
+<section class="painel oculto" id="aba-mensal">
+  <h1>Escala Mensal</h1>
+  <div class="banner" id="bannerMensal"></div>
+
+  <div class="grid6">
+    <div>
+      <label for="mes">Mês de referência <span class="req">*</span></label>
+      <select id="mes"></select>
+    </div>
+    <div>
+      <label for="mensalEquipe">Equipe <span class="req">*</span></label>
+      <select id="mensalEquipe">
+        <option value="Delta">Delta</option>
+      </select>
+    </div>
+    <div style="grid-column: span 2">
+      <label for="mensalChefe">Chefe de Equipe - SCI NVT <span class="req">*</span></label>
+      <select id="mensalChefe"></select>
+    </div>
+  </div>
+
+  <div class="sec">Guarnições</div>
+  <div class="guarn" id="mensalGuarnicoes"></div>
+  <div class="card" id="mensalReflexos" style="margin-top:12px"></div>
+
+  <div class="actions">
+    <button type="button" class="primary" id="salvarMensal">Salvar Escala Mensal</button>
+  </div>
+  <div id="statusMensal"></div>
+</section>
+
+<!-- ===================== ESCALA DIÁRIA ===================== -->
+<section class="painel" id="aba-diaria">
+<form id="form" novalidate>
+  <h1>Nova Escala Diária</h1>
+  <div class="banner" id="bannerDiaria"></div>
+
+  <div class="grid6" style="grid-template-columns: 0.9fr 1fr 0.9fr 2.2fr 0.8fr 0.8fr">
+    <div>
+      <label for="equipe">Equipe <span class="req">*</span></label>
+      <select id="equipe">
+        <option value="">Selecionar equipe</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+      </select>
+    </div>
+    <div>
+      <label for="data">Data do Plantão <span class="req">*</span></label>
+      <input id="data" type="date">
+    </div>
+    <div>
+      <label for="turno">Turno <span class="req">*</span></label>
+      <select id="turno" disabled title="Definido pela equipe">
+        <option value="">Selecione</option>
+        <option>Diurno</option><option>Noturno</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label for="chefe">Chefe de Equipe - SCI NVT <span class="req">*</span></label>
+      <input id="chefe" readonly tabindex="-1" placeholder="Definido pela escala mensal" autocomplete="off">
+      <div class="resultados"></div>
+    </div>
+    <div>
+      <label for="inicio">Início</label>
+      <input id="inicio" readonly tabindex="-1" placeholder="--:--">
+    </div>
+    <div>
+      <label for="termino">Término</label>
+      <input id="termino" readonly tabindex="-1" placeholder="--:--">
+    </div>
+  </div>
+
+  <div class="duas">
+    <div>
+      <div class="sec">Guarnições</div>
+      <div class="guarn" id="guarnicoes"></div>
+    </div>
+    <div>
+      <div class="sec">Efetivo disponível no dia e turno</div>
+      <div class="card">
+        <div class="lista-ef" id="listaEfetivo"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Lançamentos do dia (atestados, substituições e trocas)</div>
+  <div class="card">
+    <div class="ajuste">
+      <div>
+        <label for="ajTipo">Tipo</label>
+        <select id="ajTipo">
+          <option>Atestado</option>
+          <option>Férias</option>
+          <option>Substituição</option>
+          <option>Troca de serviço</option>
+        </select>
+      </div>
+      <div>
+        <label for="ajSai">Sai (efetivo da equipe)</label>
+        <select id="ajSai"></select>
+      </div>
+      <div>
+        <label for="ajEntra">Entra</label>
+        <select id="ajEntra"></select>
+      </div>
+      <div><button type="button" class="btn-sec primary" id="lancar">Lançar</button></div>
+    </div>
+    <div id="listaAjustes" style="margin-top:10px"></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary">Salvar Escala</button>
+  </div>
+  <div id="status"></div>
+</form>
+</section>
+
+</main>
+<footer class="rodape">Desenvolvido por Guilherme Serra Cardias, Vitor Serra Cardias e Michael Alexandre de Azevedo.</footer>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const EQUIPES = ['Alfa', 'Bravo', 'Charlie', 'Delta'];
+  // Minha equipe: aparece por padrão na Escala Mensal e na Escala Diária. Só a diária aceita outras equipes.
+  const MINHA_EQUIPE = 'Delta';
+  // Turno fixo de cada equipe: Alfa e Charlie diurnas (07:00 às 19:00); Bravo e Delta noturnas (19:00 às 07:00)
+  const TURNO_EQUIPE = { Alfa: 'Diurno', Charlie: 'Diurno', Bravo: 'Noturno', Delta: 'Noturno' };
+  const turnoPadrao = eq => TURNO_EQUIPE[eq] || '';
+  const FUNCOES = ['BA-CE', 'BA-LR', 'BA-MC', 'BA-2', 'BA-RE'];
+  const HORARIOS = { Diurno: ['07:00', '19:00'], Noturno: ['19:00', '07:00'] };
+  const GUARNICOES = [
+    { titulo: 'CCI 02', funcoes: ['BA-MC', 'BA-CE', 'BA-2'] },
+    { titulo: 'CCI 03', funcoes: ['BA-MC', 'BA-2', 'BA-2'] },
+    { titulo: 'CRS', funcoes: ['BA-MC', 'BA-LR', 'BA-RE', 'BA-RE'] }
+  ];
+
+  // Bombeiros do cadastro (lista da tela de Bombeiros). A matrícula ainda não entra aqui.
+  const BOMBEIROS = [
+    { id: 1, nome: 'Adailton Araújo de Jesus', nomeGuerra: 'Adailton', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 2, nome: 'Alan Vieira', nomeGuerra: 'Vieira', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 3, nome: 'Alesson Correa de Souza', nomeGuerra: 'Alesson', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 4, nome: 'Aline Fabiana Lima', nomeGuerra: 'Aline', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 5, nome: 'Alison João dos Santos', nomeGuerra: 'Alison', funcao: 'BA-LR', equipe: 'Alfa' },
+    { id: 6, nome: 'Amilcar Alexandre de Souza Lemos', nomeGuerra: 'Amilcar', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 7, nome: 'Anderson Oliveira Gustani', nomeGuerra: 'Gustani', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 8, nome: 'Andrey de Araujo Montanaro', nomeGuerra: 'Montanaro', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 9, nome: 'Ataide Marinho Pereira da Silva', nomeGuerra: 'Ataide', funcao: 'BA-MC', equipe: 'Delta' },
+    { id: 10, nome: 'Breno Icaro Oliveira de Souza', nomeGuerra: 'Icaro', funcao: 'BA-MC', equipe: 'Alfa' },
+    { id: 11, nome: 'Catia Cirico', nomeGuerra: 'Catia', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 12, nome: 'Clayton de Lima', nomeGuerra: 'Lima', funcao: 'BA-MC', equipe: 'Bravo' },
+    { id: 13, nome: 'Clecir de Col', nomeGuerra: 'Clecir', funcao: 'BA-MC', equipe: 'Alfa' },
+    { id: 14, nome: 'Douglas Aguir Rosa', nomeGuerra: 'Douglas', funcao: 'BA-MC', equipe: 'Delta' },
+    { id: 15, nome: 'Daniel Morais', nomeGuerra: 'Daniel', funcao: 'BA-MC', equipe: 'Charlie' },
+    { id: 16, nome: 'Ederson Jose Luz da Silva', nomeGuerra: 'Ederson', funcao: 'BA-MC', equipe: 'Alfa' },
+    { id: 17, nome: 'Emanuel Felipe Pacheco', nomeGuerra: 'Pacheco', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 18, nome: 'Rodiney Eyng', nomeGuerra: 'Eyng', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 19, nome: 'Fernando Temístocles Cirico', nomeGuerra: 'Fernando', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 20, nome: 'Gilberto Gazzin Pessoa', nomeGuerra: 'Gilberto', funcao: 'BA-MC', equipe: 'Charlie' },
+    { id: 21, nome: 'Gabriel Felix dos Santos Lacopo', nomeGuerra: 'Lacopo', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 22, nome: 'Geovan de Jesus Barreto', nomeGuerra: 'Barreto', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 23, nome: 'Guilherme Serra Cardias', nomeGuerra: 'Serra', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 24, nome: 'Henrique Jaguszewski', nomeGuerra: 'Henrique', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 25, nome: 'Hilson de Souza', nomeGuerra: 'Hilson', funcao: 'BA-LR', equipe: 'Charlie' },
+    { id: 26, nome: 'Thiago Lauriano Ricardo', nomeGuerra: 'Lauriano', funcao: 'BA-2', equipe: 'Ferista' },
+    { id: 27, nome: 'Giovane Manoel Ferreira', nomeGuerra: 'Giovane', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 28, nome: 'Jorge Ricardo dos Passos Massen', nomeGuerra: 'Massen', funcao: 'BA-2', equipe: 'Delta' },
+    { id: 29, nome: 'Jean Carlos Ferreira', nomeGuerra: 'Jean', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 30, nome: 'Keoma de Paula Viana', nomeGuerra: 'Viana', funcao: 'BA-CE', equipe: 'Alfa' },
+    { id: 31, nome: 'Marcelo de Araújo Roslindo', nomeGuerra: 'Araujo', funcao: 'BA-MC', equipe: 'Charlie' },
+    { id: 32, nome: 'Marcelo Rodrigo Vanzella', nomeGuerra: 'Vanzella', funcao: 'BA-MC', equipe: 'Delta' },
+    { id: 33, nome: 'Marllon Gonçalves da Silva', nomeGuerra: 'Marllon', funcao: 'BA-MC', equipe: 'Bravo' },
+    { id: 34, nome: 'Gustavo Aurelio Costa', nomeGuerra: 'Gustavo', funcao: 'GS', equipe: 'Embaixador' },
+    { id: 35, nome: 'Michael Alexandre de Azevedo', nomeGuerra: 'Alexandre', funcao: 'BA-CE', equipe: 'Delta' },
+    { id: 36, nome: 'Palem Goulart Pinheiro', nomeGuerra: 'Palem', funcao: 'BA-2', equipe: 'Alfa' },
+    { id: 37, nome: 'Pierre Brand', nomeGuerra: 'Pierre', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 38, nome: 'Paulo Roberto Pereira do Nascimento', nomeGuerra: 'Nascimento', funcao: 'BA-CE', equipe: 'Bravo' },
+    { id: 39, nome: 'Rivilino Toledo', nomeGuerra: 'Rivilino', funcao: 'BA-MC', equipe: 'Bravo' },
+    { id: 40, nome: 'Rafael Adalto dos Santos', nomeGuerra: 'Adalto', funcao: 'BA-LR', equipe: 'Delta' },
+    { id: 41, nome: 'Rafael Theodoro de Souza', nomeGuerra: 'Theodoro', funcao: 'BA-CE', equipe: 'Charlie' },
+    { id: 42, nome: 'Robson Lourencio Reis', nomeGuerra: 'Robson', funcao: 'BA-LR', equipe: 'Bravo' },
+    { id: 43, nome: 'Rodrigo Brustolim Rebello', nomeGuerra: 'Rodrigo', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 44, nome: 'Stephanie Larissa Alves de Lima', nomeGuerra: 'Stephanie', funcao: 'BA-2', equipe: 'Charlie' },
+    { id: 45, nome: 'Wellington Alves dos Santos', nomeGuerra: 'Alves', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 46, nome: 'Vinicius Marques de Souza', nomeGuerra: 'Vinicius', funcao: 'BA-2', equipe: 'Bravo' },
+    { id: 47, nome: 'Vinicius de Moraes Caminada', nomeGuerra: 'Caminada', funcao: 'BA-2', equipe: 'Ferista' }
+  ];
+
+  const pessoa = id => BOMBEIROS.find(p => p.id == id);
+  // Só substituição e troca de serviço colocam outra pessoa no lugar; atestado e férias apenas retiram
+  const comEntra = tipo => tipo === 'Substituição' || tipo === 'Troca de serviço';
+  const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const mesAtual = () => hojeISO().slice(0, 7);
+  const nomeMes = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); };
+
+  // Dados guardados no navegador deste computador até a gravação no Neon ser ligada
+  // Armazenamento compartilhado: banco do artifact, com cópia no navegador como reserva
+  const CHAVE_DB = { 'sesc-escalas-mensais': 'sesc/escalas', 'sesc-ajustes': 'sesc/ajustes', 'sesc-movimentacoes': 'sesc/movimentacoes' };
+  const cache = {};
+  // Ponte com o banco do hub: quando a página está dentro do quadro, lê e grava pelo hub
+  function ponteDoHub() {
+    const pend = {};
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!d || d.tipo !== 'sesc-db-resp') return;
+      const p = pend[d.id];
+      if (!p) return;
+      delete pend[d.id];
+      d.ok ? p.res(d) : p.rej(new Error(d.erro || 'falha'));
+    });
+    const chamar = (op, path, valor) => new Promise((res, rej) => {
+      const id = Math.random().toString(36).slice(2);
+      pend[id] = { res, rej };
+      window.parent.postMessage({ tipo: 'sesc-db', id, op, path, valor }, '*');
+      setTimeout(() => { if (pend[id]) { delete pend[id]; rej(new Error('tempo esgotado')); } }, 5000);
+    });
+    return {
+      doc: path => ({
+        get: async () => { const r = await chamar('get', path); return { data: () => r.valor }; },
+        set: valor => chamar('set', path, valor)
+      })
+    };
+  }
+
+  // Grava um registro (escala diária, PTR-BA): banco quando disponível, e cópia local
+  async function gravarRegistro(path, valor) {
+    try { localStorage.setItem('sesc-reg-' + path.replace(/\//g, '-'), JSON.stringify(valor)); } catch (e) {}
+    await dbPronto;
+    if (dbRef) { try { await dbRef.doc(path).set(valor); } catch (e) {} }
+  }
+
+  let dbRef = null;
+  const dbPronto = (async () => {
+    // Espera a conexão com o banco ficar pronta (até 10 s)
+    for (let i = 0; i < 100 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+    try { dbRef = window.claude && window.claude.use ? ((await window.claude.use('db')) || null) : null; } catch (e) { dbRef = null; }
+    if (!dbRef && window.parent !== window) dbRef = ponteDoHub();
+    return dbRef;
+  })();
+  function lerLocal(k, padrao) { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch (e) { return padrao; } }
+  function lerDados(k, padrao) { return cache[k] !== undefined ? cache[k] : lerLocal(k, padrao); }
+  function gravarDados(k, v) {
+    cache[k] = v;
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+    if (dbRef && CHAVE_DB[k]) { try { Promise.resolve(dbRef.doc(CHAVE_DB[k]).set(v)).catch(() => {}); } catch (e) {} }
+  }
+  async function carregaDoBanco() {
+    await dbPronto;
+    if (!dbRef) return false;
+    for (const k of Object.keys(CHAVE_DB)) {
+      try {
+        const snap = await dbRef.doc(CHAVE_DB[k]).get();
+        const v = snap && typeof snap.data === 'function' ? snap.data() : (snap && typeof snap === 'object' && 'data' in snap ? snap.data : snap);
+        if (v !== undefined && v !== null) cache[k] = v;
+        else if (lerLocal(k, null) !== null) await dbRef.doc(CHAVE_DB[k]).set(lerLocal(k, null)); // leva o que está só no navegador
+      } catch (e) {}
+    }
+    return true;
+  }
+
+  // Escalas mensais por mês: { 'AAAA-MM': { equipes: { Alfa: { chefeId, membros: [{ id, funcao }] }, ... } } }
+  let mensais = lerDados('sesc-escalas-mensais', {});
+  const antiga = lerDados('sesc-escala-mensal', null); // formato anterior (um único mês)
+  if (antiga && antiga.mes && !mensais[antiga.mes]) mensais[antiga.mes] = { equipes: antiga.equipes || {} };
+  // Lançamentos do dia: [{ id, tipo, data, turno, equipe, saiId, entraId }]
+  let ajustes = lerDados('sesc-ajustes', []);
+
+  const escalaDoMes = ym => mensais[ym] || null;
+  const mesDaData = () => (dataSel() || hojeISO()).slice(0, 7);
+  const mensalVigente = () => !!escalaDoMes(mesAtual());
+
+  // ===== Busca de bombeiro =====
+  function ligaBusca(input, aoEscolher) {
+    const box = input.parentElement.querySelector('.resultados');
+    input.addEventListener('input', () => {
+      input.dataset.pid = '';
+      if (aoEscolher) aoEscolher(null);
+      const t = input.value.trim().toLowerCase();
+      if (!t) { box.classList.remove('show'); return; }
+      const achados = BOMBEIROS.filter(p => (p.nome + ' ' + p.nomeGuerra + ' ' + p.funcao).toLowerCase().includes(t)).slice(0, 12);
+      box.innerHTML = achados.map(p => `<div data-id="${p.id}">${esc(p.nome)}<small>${esc(p.funcao)} · ${esc(p.equipe)}</small></div>`).join('')
+        || '<div><small>Nenhum resultado</small></div>';
+      box.classList.add('show');
+    });
+    box.addEventListener('click', e => {
+      const d = e.target.closest('div[data-id]');
+      if (!d) return;
+      const p = pessoa(d.dataset.id);
+      input.dataset.pid = p.id;
+      input.value = p.nome;
+      box.classList.remove('show');
+      if (aoEscolher) aoEscolher(p);
+    });
+  }
+
+  // ===== Abas =====
+  function mostraAba(nome) {
+    document.querySelectorAll('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+    $('#aba-mensal').classList.toggle('oculto', nome !== 'mensal');
+    $('#aba-diaria').classList.toggle('oculto', nome !== 'diaria');
+  }
+  document.querySelectorAll('.aba-btn').forEach(b => b.addEventListener('click', () => mostraAba(b.dataset.aba)));
+
+  // ===== Escala mensal =====
+  // Movimentações (férias, substituições, atestados) lançadas na tela de Movimentação
+  const fmtBR = iso => iso.split('-').reverse().join('/');
+  function movimentacoesDaEquipe(eq, ym) {
+    return lerDados('sesc-movimentacoes', []).filter(m => m.equipe === eq && m.dataSaida.slice(0, 7) <= ym && m.dataFim.slice(0, 7) >= ym);
+  }
+  // Substituto que fica no lugar do militar afastado (só quando há substituto lançado)
+  // Identifica o afastado pelo id e, se o id não bater, pelo nome de guerra
+  function afastadoEh(x, m) {
+    const p = pessoa(m.id);
+    return x.substituidoId == m.id || (!!p && x.nomeSubstituido === p.nomeGuerra);
+  }
+  function subDo(m, movs) {
+    const mov = m ? movs.find(x => afastadoEh(x, m) && x.substitutoId) : null;
+    return mov ? mov.substitutoId : null;
+  }
+  function movChip(m, movs) {
+    const mov = m ? movs.find(x => afastadoEh(x, m)) : null;
+    if (!mov) return '';
+    return `<span class="chip vermelho">${esc(mov.tipo)} · ${esc(mov.nomeSubstituido)}</span>`;
+  }
+  // Rodapé da escala mensal com o que está afastado e quem está no lugar
+  function renderReflexosMensal(eq) {
+    const box = $('#mensalReflexos');
+    if (!eq) { box.innerHTML = ''; return; }
+    const movs = movimentacoesDaEquipe(eq, $('#mes').value);
+    if (!movs.length) { box.innerHTML = '<p class="sem">Sem afastamentos ou substituições da equipe neste mês.</p>'; return; }
+    box.innerHTML = '<div class="sec" style="margin:0 0 6px">Afastamentos e substituições no mês</div>' + movs.map(m => {
+      const verbo = m.tipo === 'Férias' ? 'está de Férias' : m.tipo === 'Atestado' ? 'está em Atestado' : 'está substituído';
+      const subst = m.nomeSubstituto ? ` · ${esc(m.nomeSubstituto)} no seu lugar` : '';
+      return `<div class="linha-ef"><span>${esc(m.nomeSubstituido)} ${verbo}${subst}</span><span class="chip azul">${fmtBR(m.dataSaida)} a ${fmtBR(m.dataFim)}</span></div>`;
+    }).join('');
+  }
+  // Efetivo do cadastro de Bombeiros, filtrado pela equipe (só Alfa, Bravo, Charlie e Delta)
+  const cadastroEquipe = eq => BOMBEIROS.filter(p => p.equipe === eq);
+
+  function opcoesNome(eq, idSel, completo = false) {
+    // Quem está afastado no mês sai da lista; o substituto (ex.: ferista) entra como disponível
+    const movs = eq ? movimentacoesDaEquipe(eq, $('#mes').value) : [];
+    const afastados = new Set(movs.map(x => Number(x.substituidoId)));
+    const lista = cadastroEquipe(eq).filter(p => !afastados.has(p.id));
+    movs.filter(x => x.substitutoId).forEach(x => {
+      const s = pessoa(x.substitutoId);
+      if (s && !lista.some(q => q.id == s.id)) lista.push(s);
+    });
+    if (idSel && !lista.some(p => p.id == idSel) && pessoa(idSel)) lista.push(pessoa(idSel));
+    return '<option value="">— nome —</option>' + lista.map(p =>
+      `<option value="${p.id}" ${p.id == idSel ? 'selected' : ''}>${esc(completo ? p.nome : p.nomeGuerra)}</option>`).join('');
+  }
+
+  // Escala mensal com o mesmo formato da diária: guarnições e postos; o nome sai da lista da equipe
+  let rascunho = {};
+  let equipeAtual = '';
+
+  function carregaEquipeMensal(eq) {
+    equipeAtual = eq;
+    renderReflexosMensal(eq);
+    const box = $('#mensalGuarnicoes');
+    if (!eq) {
+      $('#mensalChefe').innerHTML = '<option value="">— selecione a equipe —</option>';
+      box.innerHTML = '';
+      return;
+    }
+    const dados = rascunho[eq] || { chefeId: null, membros: [] };
+    // Chefe de equipe (BA-CE) vem preenchido, só sem escala salva
+    const chefePadrao = (cadastroEquipe(eq).find(p => p.funcao === 'BA-CE') || {}).id || null;
+    $('#mensalChefe').innerHTML = opcoesNome(eq, rascunho[eq] ? dados.chefeId : chefePadrao, true);
+    const salvo = !!rascunho[eq];
+    // BA-CE e BA-LR vêm preenchidos com o bombeiro da equipe que tem essa função no cadastro (só sem escala salva)
+    const padrao = f => {
+      if (salvo || (f !== 'BA-CE' && f !== 'BA-LR')) return null;
+      const p = cadastroEquipe(eq).find(x => x.funcao === f);
+      return p ? { id: p.id, funcao: f } : null;
+    };
+    const movsEq = movimentacoesDaEquipe(eq, $('#mes').value);
+    const sobra = [...dados.membros];
+    box.innerHTML = GUARNICOES.map((g, gi) => `
+      <div class="card">
+        <h3>${esc(g.titulo)}</h3>
+        ${g.funcoes.map((f, si) => {
+          const i = sobra.findIndex(m => m.funcao === f);
+          const m = i >= 0 ? sobra.splice(i, 1)[0] : padrao(f);
+          return `<div class="slot">
+            <label>${esc(f)} <span class="req">*</span> ${movChip(m, movsEq)}</label>
+            <select class="slot-m" data-funcao="${esc(f)}" data-key="${gi}-${si}"
+              data-base="${m ? m.id : ''}" data-sub="${subDo(m, movsEq) ?? ''}">${opcoesNome(eq, subDo(m, movsEq) ?? (m ? m.id : null))}</select>
+          </div>`;
+        }).join('')}
+      </div>`).join('');
+  }
+
+  function guardaEquipeMensal() {
+    if (!equipeAtual) return;
+    const chefeId = +$('#mensalChefe').value || null;
+    // Quem está substituído continua salvo na escala base; o substituto só aparece no lugar dele
+    const membros = [...document.querySelectorAll('.slot-m')]
+      .map(s => {
+        const escolhido = +s.value;
+        const id = s.dataset.sub && escolhido === +s.dataset.sub ? +s.dataset.base : escolhido;
+        return { id, funcao: s.dataset.funcao };
+      })
+      .filter(m => m.id);
+    rascunho[equipeAtual] = { chefeId, membros };
+  }
+
+  // Meses disponíveis: 12 meses anteriores, o atual e 12 futuros
+  function montaSeletorMes() {
+    const atual = mesAtual();
+    const [y, m] = atual.split('-').map(Number);
+    const opts = [];
+    for (let d = -12; d <= 12; d++) {
+      const dt = new Date(y, m - 1 + d, 1);
+      const ym = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      const salva = escalaDoMes(ym) ? ' · salva' : '';
+      opts.push(`<option value="${ym}" ${ym === atual ? 'selected' : ''}>${esc(nomeMes(ym))}${salva}</option>`);
+    }
+    const prev = $('#mes').value;
+    $('#mes').innerHTML = opts.join('');
+    $('#mes').value = prev || atual;
+  }
+
+  function trocaMesMensal() {
+    guardaEquipeMensal();
+    const ym = $('#mes').value;
+    rascunho = escalaDoMes(ym) ? JSON.parse(JSON.stringify(escalaDoMes(ym).equipes)) : {};
+    $('#mensalEquipe').value = MINHA_EQUIPE;
+    carregaEquipeMensal(MINHA_EQUIPE);
+  }
+
+  // Administrador pleno: enxerga e altera a escala mensal de qualquer equipe. Sem o perfil, só a equipe própria.
+  // Perfil guardado neste navegador; não é controle de acesso real.
+  const ADMIN_KEY = 'sesc-admin-pleno';
+  const ehAdmin = () => { try { return localStorage.getItem(ADMIN_KEY) === '1'; } catch (e) { return false; } };
+  function montaEquipesMensal() {
+    const opcoes = ehAdmin() ? EQUIPES : [MINHA_EQUIPE];
+    const atual = $('#mensalEquipe').value;
+    $('#mensalEquipe').innerHTML = opcoes.map(eq => `<option value="${eq}">${eq}</option>`).join('');
+    $('#mensalEquipe').value = opcoes.includes(atual) ? atual : MINHA_EQUIPE;
+  }
+  $('#admin').checked = ehAdmin();
+  $('#admin').addEventListener('change', e => {
+    try { localStorage.setItem(ADMIN_KEY, e.target.checked ? '1' : '0'); } catch (err) {}
+    guardaEquipeMensal();
+    montaEquipesMensal();
+    carregaEquipeMensal($('#mensalEquipe').value);
+  });
+
+  function montaMensal() {
+    montaSeletorMes();
+    rascunho = escalaDoMes(mesAtual()) ? JSON.parse(JSON.stringify(escalaDoMes(mesAtual()).equipes)) : {};
+    $('#mes').addEventListener('change', trocaMesMensal);
+    montaEquipesMensal();
+    $('#mensalEquipe').value = MINHA_EQUIPE;
+    carregaEquipeMensal(MINHA_EQUIPE);
+    $('#mensalEquipe').addEventListener('change', () => {
+      guardaEquipeMensal();
+      carregaEquipeMensal($('#mensalEquipe').value);
+    });
+  }
+
+  function atualizaBanners() {
+    const ag = mesAtual();
+    const txt = mensalVigente()
+      ? `Escala mensal de <b>${nomeMes(ag)}</b> vigente.`
+      : `Escala mensal de <b>${nomeMes(ag)}</b> ainda não preenchida. Preencha na aba Escala Mensal.`;
+    $('#bannerMensal').innerHTML = txt;
+    $('#bannerDiaria').innerHTML = txt;
+    $('#bannerMensal').classList.toggle('alerta', !mensalVigente());
+    $('#bannerDiaria').classList.toggle('alerta', !mensalVigente());
+  }
+
+  function mostraStatus(el, tipo, msg) { el.className = tipo; el.textContent = msg; }
+
+  $('#salvarMensal').addEventListener('click', () => {
+    const st = $('#statusMensal');
+    const mes = $('#mes').value;
+    if (!mes) { mostraStatus(st, 'erro', 'Informe o mês de referência.'); return; }
+    guardaEquipeMensal();
+    mensais[mes] = { equipes: rascunho };
+    gravarDados('sesc-escalas-mensais', mensais);
+    mostraStatus(st, 'ok', `Escala mensal de ${nomeMes(mes)} salva. Ela fica vigente até o mês seguinte.`);
+    atualizaBanners();
+    atualizaDiaria();
+  });
+
+  // ===== Escala diária =====
+  const equipeSel = () => $('#equipe').value;
+  const turnoSel = () => $('#turno').value;
+  const dataSel = () => $('#data').value;
+
+  function membrosBase(eq) {
+    const e = escalaDoMes(mesDaData());
+    return e && e.equipes[eq] ? e.equipes[eq].membros : [];
+  }
+  function chefeBase(eq) {
+    const e = escalaDoMes(mesDaData());
+    return e && e.equipes[eq] ? e.equipes[eq].chefeId : null;
+  }
+
+  // Ajustes do dia e turno escolhidos
+  function ajustesDoDia() {
+    return ajustes.filter(a => a.data === dataSel() && a.turno === turnoSel() && a.equipe === equipeSel());
+  }
+
+  // Efetivo disponível = escala mensal + substituições/trocas (entram) − atestados/substituições/trocas (saem)
+  function calculaEfetivo() {
+    const eq = equipeSel();
+    let disponiveis = membrosBase(eq).map(m => ({ id: m.id, funcao: m.funcao, origem: 'Escala mensal', base: true }));
+    const saidas = [];
+    ajustesDoDia().forEach(a => {
+      if (!a.saiId) return;
+      // Quem sai deixa o posto de origem dele (escala mensal); se ele estiver em outro posto por substituição, sai desse
+      let i = disponiveis.findIndex(x => x.id === a.saiId && x.base);
+      if (i < 0) i = disponiveis.findIndex(x => x.id === a.saiId);
+      const removido = i >= 0 ? disponiveis.splice(i, 1)[0] : null;
+      const funcao = removido ? removido.funcao : ((pessoa(a.saiId) || {}).funcao || '');
+      saidas.push({ id: a.saiId, funcao, motivo: a.tipo });
+      // Quem entra assume o posto que ficou vago
+      if (a.entraId) disponiveis.push({ id: a.entraId, funcao, origem: a.tipo, base: false });
+    });
+    // Quem saiu de um posto mas continua escalado em outro (ex.: substituto da equipe) não é ausente
+    const ausentes = saidas.filter(s => !disponiveis.some(d => d.id === s.id));
+    disponiveis = disponiveis.sort((a, b) => FUNCOES.indexOf(a.funcao) - FUNCOES.indexOf(b.funcao));
+    return { disponiveis, ausentes };
+  }
+
+  function renderEfetivo(ef) {
+    const box = $('#listaEfetivo');
+    if (!equipeSel() || !turnoSel()) { box.innerHTML = '<p class="sem">Selecione a equipe, a data e o turno.</p>'; return; }
+    if (!membrosBase(equipeSel()).length) { box.innerHTML = `<p class="sem">Sem escala mensal vigente para a equipe ${esc(equipeSel())}.</p>`; return; }
+    const linhas = ef.disponiveis.map(x => {
+      const p = pessoa(x.id) || {};
+      const chip = x.origem === 'Escala mensal' ? '' : `<span class="chip azul">${esc(x.origem)}</span>`;
+      return `<div class="linha-ef"><span>${esc(p.nome)} <small style="color:var(--muted)">${esc(x.funcao)}</small></span>${chip}</div>`;
+    }).join('') || '<p class="sem">Nenhum disponível.</p>';
+    const aus = ef.ausentes.map(x => {
+      const p = pessoa(x.id) || {};
+      return `<div class="linha-ef"><span style="color:var(--muted)">${esc(p.nome)}</span><span class="chip vermelho">${esc(x.motivo)}</span></div>`;
+    }).join('');
+    box.innerHTML = `<div style="font-size:.74rem;color:var(--muted);margin-bottom:6px">${ef.disponiveis.length} disponível(is)</div>${linhas}` +
+      (aus ? `<div class="sec" style="margin:10px 0 4px">Ausentes</div>${aus}` : '');
+  }
+
+  function opcoesDisponiveis(ef) {
+    return ef.disponiveis.map(x => { const p = pessoa(x.id); return `<option value="${x.id}">${esc(p.nome)} (${esc(x.funcao)})</option>`; }).join('');
+  }
+
+  function montaGuarnicoes() {
+    const box = $('#guarnicoes');
+    box.innerHTML = '';
+    GUARNICOES.forEach((g, gi) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h3>${esc(g.titulo)}</h3>` + g.funcoes.map((f, si) => `
+        <div class="slot">
+          <label>${esc(f)} <span class="req">*</span></label>
+          <select class="slot-sel" data-key="${gi}-${si}" data-funcao="${esc(f)}"></select>
+        </div>`).join('');
+      box.appendChild(card);
+    });
+  }
+
+  // Preenche chefe e guarnições com o efetivo disponível (pela função de cada posto)
+  function preencheDiaria() {
+    const eq = equipeSel();
+    const ef = calculaEfetivo();
+    renderEfetivo(ef);
+    const selLista = ef.disponiveis.map(x => x.id);
+    const chefeIn = $('#chefe');
+    const chefeId = chefeBase(eq);
+    const chefeOk = chefeId && selLista.includes(chefeId);
+    if (chefeOk) { const p = pessoa(chefeId); chefeIn.value = p.nome; chefeIn.dataset.pid = p.id; }
+    else { chefeIn.value = ''; chefeIn.dataset.pid = ''; }
+
+    const usados = new Set(chefeOk ? [chefeId] : []);
+    document.querySelectorAll('.slot-sel').forEach(sel => {
+      const f = sel.dataset.funcao;
+      // BA-CE é sempre o chefe de equipe: espelha o chefe da escala mensal e não é editável
+      if (f === 'BA-CE') {
+        const pc = chefeOk ? pessoa(chefeId) : null;
+        sel.innerHTML = pc ? `<option value="${pc.id}">${esc(pc.nome)}</option>` : '<option value="">— sem chefe na escala mensal —</option>';
+        sel.value = pc ? String(pc.id) : '';
+        sel.disabled = true;
+        return;
+      }
+      sel.disabled = false;
+      sel.innerHTML = '<option value="">— selecione —</option>' + opcoesDisponiveis(ef);
+      const cand = ef.disponiveis.find(x => x.funcao === f && !usados.has(x.id));
+      sel.value = cand ? String(cand.id) : '';
+      if (cand) usados.add(cand.id);
+    });
+    atualizaAjusteOpcoes(ef);
+    renderAjustes();
+  }
+
+  function atualizaAjusteOpcoes(ef) {
+    const eq = equipeSel();
+    const base = membrosBase(eq);
+    $('#ajSai').innerHTML = base.length
+      ? base.map(m => `<option value="${m.id}">${esc(pessoa(m.id).nome)} (${esc(m.funcao)})</option>`).join('')
+      : '<option value="">Sem escala da equipe</option>';
+    $('#ajEntra').innerHTML = '<option value="">— selecione —</option>' +
+      BOMBEIROS.filter(p => p.equipe !== eq).map(p => `<option value="${p.id}">${esc(p.nome)} (${esc(p.funcao)} · ${esc(p.equipe)})</option>`).join('');
+    $('#ajEntra').disabled = !comEntra($('#ajTipo').value);
+  }
+
+  function renderAjustes() {
+    const lista = ajustesDoDia();
+    $('#listaAjustes').innerHTML = lista.length
+      ? lista.map(a => `
+        <div class="linha-ef">
+          <span>${esc(a.tipo)}: <b>${esc(pessoa(a.saiId)?.nome || '')}</b>${a.entraId ? ' → <b>' + esc(pessoa(a.entraId)?.nome || '') + '</b>' : ''}</span>
+          <button type="button" class="btn-x" data-remove="${a.id}" title="Remover lançamento">✕</button>
+        </div>`).join('')
+      : '<p class="sem">Nenhum lançamento para este dia e turno.</p>';
+    document.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', async () => {
+      await carregaDoBanco();
+      ajustes = lerDados('sesc-ajustes', []).filter(x => String(x.id) !== b.dataset.remove);
+      gravarDados('sesc-ajustes', ajustes);
+      atualizaDiaria();
+    }));
+  }
+
+  function atualizaDiaria() {
+    atualizaBanners();
+    if (!equipeSel() || !turnoSel() || !dataSel()) {
+      renderEfetivo({ disponiveis: [], ausentes: [] });
+      $('#chefe').value = ''; $('#chefe').dataset.pid = '';
+      document.querySelectorAll('.slot-sel').forEach(s => { s.innerHTML = '<option value="">— selecione —</option>'; s.value = ''; });
+      atualizaAjusteOpcoes({ disponiveis: [] });
+      renderAjustes();
+      return;
+    }
+    preencheDiaria();
+  }
+
+  $('#equipe').addEventListener('change', () => {
+    $('#turno').value = turnoPadrao(equipeSel());
+    $('#turno').dispatchEvent(new Event('change'));
+  });
+  $('#data').addEventListener('change', atualizaDiaria);
+  $('#turno').addEventListener('change', () => {
+    const h = HORARIOS[turnoSel()];
+    $('#inicio').value = h ? h[0] : '';
+    $('#termino').value = h ? h[1] : '';
+    atualizaDiaria();
+  });
+  $('#ajTipo').addEventListener('change', () => atualizaAjusteOpcoes(calculaEfetivo()));
+
+
+  $('#lancar').addEventListener('click', async () => {
+    await carregaDoBanco();
+    ajustes = lerDados('sesc-ajustes', []);
+    const tipo = $('#ajTipo').value;
+    const saiId = +$('#ajSai').value || null;
+    const entraId = comEntra(tipo) ? (+$('#ajEntra').value || null) : null;
+    if (!equipeSel() || !turnoSel() || !dataSel()) { alert('Selecione equipe, data e turno antes de lançar.'); return; }
+    if (!saiId) { alert('Selecione quem sai.'); return; }
+    if (comEntra(tipo) && !entraId) { alert('Selecione quem entra.'); return; }
+    ajustes.push({ id: Date.now(), tipo, data: dataSel(), turno: turnoSel(), equipe: equipeSel(), saiId, entraId });
+    gravarDados('sesc-ajustes', ajustes);
+    atualizaDiaria();
+  });
+
+  function valida() {
+    let ok = true;
+    const marcar = (el, cond) => { el.classList.toggle('invalid', !cond); if (!cond) ok = false; };
+    marcar($('#equipe'), !!equipeSel());
+    marcar($('#data'), !!dataSel());
+    marcar($('#turno'), !!turnoSel());
+    marcar($('#chefe'), !!$('#chefe').dataset.pid);
+    document.querySelectorAll('.slot-sel').forEach(s => marcar(s, !!s.value));
+    // O posto BA-CE repete o chefe de propósito; só os demais postos entram na checagem de repetidos
+    const ids = [$('#chefe').dataset.pid, ...[...document.querySelectorAll('.slot-sel:not([data-funcao="BA-CE"])')].map(s => s.value)].filter(Boolean);
+    if (new Set(ids).size !== ids.length) {
+      ok = false;
+      mostraStatus($('#status'), 'erro', 'Há bombeiro repetido na escala. Cada pessoa deve aparecer uma só vez.');
+    }
+    return ok;
+  }
+
+  $('#form').addEventListener('submit', e => {
+    e.preventDefault();
+    const st = $('#status');
+    if (!valida()) {
+      if (st.className !== 'erro') mostraStatus(st, 'erro', 'Preencha os campos obrigatórios destacados.');
+      return;
+    }
+    const registro = {
+      equipe: equipeSel(),
+      dataPlantao: dataSel(),
+      turno: turnoSel(),
+      horarioInicio: $('#inicio').value,
+      horarioTermino: $('#termino').value,
+      chefeId: +$('#chefe').dataset.pid,
+      guarnicoes: GUARNICOES.map((g, gi) => ({
+        viatura: g.titulo,
+        integrantes: g.funcoes.map((f, si) => ({ funcao: f, pessoaId: +document.querySelector(`.slot-sel[data-key="${gi}-${si}"]`).value }))
+      })),
+      lancamentos: ajustesDoDia().map(a => ({ tipo: a.tipo, saiId: a.saiId, entraId: a.entraId }))
+    };
+    gravarRegistro('sesc/escala-dia/' + registro.dataPlantao + '_' + registro.equipe, registro);
+    mostraStatus(st, 'ok', 'Escala validada e salva para o dia.');
+    st.innerHTML += '<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+  });
+
+  $('#cancelar').addEventListener('click', () => {
+    $('#equipe').value = ''; $('#turno').value = ''; $('#inicio').value = ''; $('#termino').value = '';
+    $('#data').value = hojeISO();
+    $('#status').className = ''; $('#status').textContent = '';
+    atualizaDiaria();
+  });
+
+  // Atualiza a tela com o que foi lançado em outra tela (Movimentação) ou em outro computador
+  async function sincroniza() {
+    if (!(await carregaDoBanco())) return;
+    mensais = lerDados('sesc-escalas-mensais', {});
+    ajustes = lerDados('sesc-ajustes', []);
+    montaSeletorMes();
+    guardaEquipeMensal();
+    carregaEquipeMensal(equipeAtual);
+    atualizaBanners();
+    atualizaDiaria();
+  }
+
+  // ===== Inicialização =====
+  $('#data').value = hojeISO();
+  montaMensal();
+  montaGuarnicoes();
+  // Ao entrar, já aparece a escala da minha equipe
+  $('#equipe').value = MINHA_EQUIPE;
+  $('#turno').value = turnoPadrao(MINHA_EQUIPE);
+  $('#turno').dispatchEvent(new Event('change'));
+  mostraAba('diaria');
+  carregaDoBanco().then(sincroniza);
+  window.addEventListener('focus', () => carregaDoBanco().then(sincroniza));
+</script>
+</body>
+</html>

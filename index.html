@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SCI NVT - Gestão Operacional</title>
+<title>SESCINC - Gestão (primeira versão)</title>
 <meta name="claude:search" content="Sistema de gestão operacional da equipe SESCINC do aeródromo de Navegantes: menu lateral com cadastros, funcionários, registros diários, documentos, treinamentos e relatórios, com painel inicial e telas de cada módulo.">
 <style>
   :root {
@@ -203,43 +203,43 @@
 </section>
 
 <script>
-  // Primeira versão: credencial local de teste. A verificação real deve ficar no backend (hash da senha).
-  const CONTA = { usuario: 'Alexandre', senha: '123456', nome: 'Alexandre' };
+  // Conta da sessão atual. Preenchida pelo servidor (/api/login e /api/me); a senha nunca fica aqui.
+  let CONTA = { usuario: '', nome: '' };
 
   // Menu na mesma ordem do SCI NVT. Entrada com arquivo = tela pronta; arquivo null = tela ainda não copiada.
   const MENU = [
     { tipo: 'inicio', nome: 'Dashboard', icone: 'i-home' },
     { tipo: 'grupo', nome: 'Administradores', icone: 'i-admin', itens: [
-      ['Auditoria de exclusões', null], ['Início de plantão', null], ['Fim de plantão', null],
-      ['Pré-preenchimentos', null], ['Permissões', null], ['Férias', null], ['Gerenciar Documentos', null]
+      ['Auditoria de exclusões', 'auditoria.html'], ['Início de plantão', 'inicio-plantao.html'], ['Fim de plantão', 'fim-plantao.html'],
+      ['Pré-preenchimentos', 'pre-preenchimentos.html'], ['Permissões', 'permissoes.html'], ['Férias', 'cadastro-ferias.html'], ['Gerenciar Documentos', 'cadastro-documentos.html']
     ]},
     { tipo: 'grupo', nome: 'Cadastro', icone: 'i-cad', itens: [
       ['Bombeiros', 'cadastro-bombeiro.html'], ['APOC', 'cadastro-apoc.html'], ['Equipamentos', 'cadastro-equipamento.html'],
-      ['Extintores', null], ['Agentes Extintores', 'cadastro-agente-extintor.html'], ['Hidrantes', null],
+      ['Extintores', 'cadastro-extintores.html'], ['Agentes Extintores', 'cadastro-agente-extintor.html'], ['Hidrantes', 'cadastro-hidrantes.html'],
       ['Viaturas', 'cadastro-viatura.html'], ['Usuários', 'cadastro-usuario.html']
     ]},
     { tipo: 'grupo', nome: 'Funcionários', icone: 'i-func', itens: [
-      ['Todos', null], ['EPIs', null], ['Certificações', null], ['Férias', null],
+      ['Todos', 'funcionarios.html'], ['EPIs', 'epis.html'], ['Certificações', 'certificacoes.html'], ['Férias', 'cadastro-ferias.html'],
       ['Substituições', 'movimentacao-substituicao.html']
     ]},
     { tipo: 'grupo', nome: 'Registros Diários', icone: 'i-reg', itens: [
       ['PTR-BA', 'ptr-ba.html'], ['LRO/Ocorrências', 'lro-ocorrencia.html'], ['BONA/REA', 'bona-ocorrencia.html'],
-      ['Inspeções', 'inspecao-operacional.html'], ['Solicitações', 'solicitacao.html'], ['Gerar LRO', 'lro-ata-chefe.html']
+      ['Inspeções', 'inspecao-operacional.html'], ['Solicitações', 'solicitacao.html'], ['Gerar LRO', 'gerar-lro.html']
     ]},
-    { tipo: 'item', nome: 'Viaturas CCI', icone: 'i-viat', arquivo: null },
+    { tipo: 'item', nome: 'Viaturas CCI', icone: 'i-viat', arquivo: 'viaturas-cci.html' },
     { tipo: 'grupo', nome: 'Documentos', icone: 'i-doc', itens: [
-      ['Trocas de Serviço', 'troca-servico.html'], ['Agentes Extintores', null], ['Checklists', null],
+      ['Trocas de Serviço', 'troca-servico.html'], ['Agentes Extintores', 'agentes-extintores-documentos.html'], ['Checklists', 'checklists.html'],
       ['Escalas', 'escala-diaria.html'], ['Ordens de Serviço', 'ordem-servico.html']
     ]},
     { tipo: 'grupo', nome: 'Treinamentos', icone: 'i-trein', itens: [
       ['Exercício de Posicionamento', 'exercicio-posicionamento.html'], ['Tempo Resposta', 'tempo-resposta.html'],
       ['TP/EPR', 'tp-epr.html'], ['TAF', 'taf.html']
     ]},
-    { tipo: 'item', nome: 'Estatísticas', icone: 'i-est', arquivo: null },
+    { tipo: 'item', nome: 'Estatísticas', icone: 'i-est', arquivo: 'estatisticas.html' },
     { tipo: 'grupo', nome: 'Relatórios', icone: 'i-rel', itens: [
-      ['LRO', null], ['BONA/REA', null], ['PTR-BA', null], ['PTR-BA Registros', null],
-      ['Exercícios', null, [['TAF', null], ['TP/EPR', null], ['Posicionamento', null], ['Tempo Resposta', null]]],
-      ['Substituições', null], ['Trocas', null]
+      ['LRO', 'relatorio.html?r=lro'], ['BONA/REA', 'relatorio.html?r=bona'], ['PTR-BA', 'relatorio.html?r=ptr-ba'], ['PTR-BA Registros', 'relatorio.html?r=ptr-ba-registros'],
+      ['Exercícios', null, [['TAF', 'relatorio.html?r=taf'], ['TP/EPR', 'relatorio.html?r=tp-epr'], ['Posicionamento', 'relatorio.html?r=posicionamento'], ['Tempo Resposta', 'relatorio.html?r=tempo-resposta']]],
+      ['Substituições', 'relatorio.html?r=substituicoes'], ['Trocas', 'relatorio.html?r=trocas']
     ]}
   ];
 
@@ -300,7 +300,7 @@
         menu.appendChild(criaGrupo(e.nome, e.icone, e.itens, [e.nome], false));
       }
     });
-    $('btn-tutorial').addEventListener('click', () => abrirPendente('Tutorial', ['Tutorial do dia a dia']));
+    $('btn-tutorial').addEventListener('click', () => abrir('Tutorial', 'tutorial.html', ['Tutorial do dia a dia'], null));
   }
 
   function limpaAtivos() {
@@ -364,7 +364,8 @@
       </div>`;
   }
 
-  function entrar() {
+  function entrar(dados) {
+    CONTA = { usuario: dados.usuario, nome: dados.nome || dados.usuario };
     $('login').classList.add('oculto');
     $('app').classList.remove('oculto');
     $('nome-usuario').textContent = CONTA.nome;
@@ -372,11 +373,10 @@
     montarMenu();
     montarInicio();
     mostrarInicio();
-    try { sessionStorage.setItem('sesc-sessao', '1'); } catch (e) {}
   }
 
-  function sair() {
-    try { sessionStorage.removeItem('sesc-sessao'); } catch (e) {}
+  async function sair() {
+    try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
     $('app').classList.add('oculto');
     $('login').classList.remove('oculto');
     $('quadro').src = 'about:blank';
@@ -384,28 +384,31 @@
     $('erro-login').textContent = '';
   }
 
-  $('form-login').addEventListener('submit', e => {
+  $('form-login').addEventListener('submit', async e => {
     e.preventDefault();
     const u = $('usuario').value.trim();
     const s = $('senha').value;
-    if (u.toLowerCase() === CONTA.usuario.toLowerCase() && s === CONTA.senha) {
-      $('erro-login').textContent = '';
-      entrar();
-    } else {
-      $('erro-login').textContent = 'Usuário ou senha incorretos.';
+    $('erro-login').textContent = '';
+    try {
+      const r = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario: u, senha: s })
+      });
+      const corpo = await r.json().catch(() => ({}));
+      if (!r.ok) { $('erro-login').textContent = corpo.erro || 'Não foi possível entrar.'; return; }
+      entrar(corpo);
+    } catch (err) {
+      $('erro-login').textContent = 'Sem conexão com o servidor.';
     }
   });
   $('sair').addEventListener('click', sair);
 
-  try { if (sessionStorage.getItem('sesc-sessao') === '1') entrar(); } catch (e) {}
+  // Se o navegador já tem uma sessão válida (cookie), entra direto
+  fetch('/api/me').then(r => (r.ok ? r.json() : null)).then(d => { if (d) entrar(d); }).catch(() => {});
 
   // Ponte com o banco: as telas abertas no quadro não recebem a conexão do artefato,
   // então pedem leitura/gravação por mensagem e o hub responde usando o próprio banco.
-  let hubDb = null;
-  (async () => {
-    for (let i = 0; i < 100 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
-    try { hubDb = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { hubDb = null; }
-  })();
+  // Cada pedido vira uma chamada à API /api/docs (tabela sesc_docs no Neon).
   window.addEventListener('message', async e => {
     const d = e.data;
     if (!d || d.tipo !== 'sesc-db') return;
@@ -413,13 +416,17 @@
     if (!veioDeFrame) return;
     const resp = { tipo: 'sesc-db-resp', id: d.id, ok: false };
     try {
-      if (!hubDb) throw new Error('banco indisponível no hub');
       if (d.op === 'get') {
-        const s = await hubDb.doc(d.path).get();
-        resp.valor = s && typeof s.data === 'function' ? s.data() : (s && 'data' in s ? s.data : s);
-        resp.ok = true;
+        const r = await fetch('/api/docs?path=' + encodeURIComponent(d.path));
+        if (r.status === 404) { resp.valor = null; resp.ok = true; }
+        else if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'falha ao ler');
+        else { const doc = await r.json(); resp.valor = doc.data; resp.ok = true; }
       } else if (d.op === 'set') {
-        await hubDb.doc(d.path).set(d.valor);
+        const r = await fetch('/api/docs', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: d.path, data: d.valor })
+        });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'falha ao gravar');
         resp.ok = true;
       }
     } catch (err) {

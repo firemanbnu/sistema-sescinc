@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Novo TP/EPR - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: .85rem; margin: 0 0 16px; }
+  .info {
+    background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    font-size: .85rem; color: var(--muted); margin-bottom: 18px;
+  }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(3, 1fr); }
+  .grid4 { display: grid; gap: 14px 16px; grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 720px) { .grid, .grid4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 420px) { .grid, .grid4 { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .sec { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 10px; flex-wrap: wrap; gap: 8px; }
+  .sec h2 { font-size: .85rem; margin: 0; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .linha {
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: var(--field);
+  }
+  .linha-topo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .num {
+    width: 24px; height: 24px; border-radius: 6px; background: var(--panel); color: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700;
+  }
+  .funcao { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: .75rem; color: var(--accent); }
+  .linha-grid { display: grid; gap: 10px; grid-template-columns: 2fr repeat(4, 1fr); align-items: end; }
+  @media (max-width: 720px) { .linha-grid { grid-template-columns: 1fr 1fr; } .linha-grid .nome { grid-column: 1 / -1; } }
+  .campo { position: relative; }
+  .resultados {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; max-height: 200px; overflow-y: auto; display: none;
+  }
+  .resultados.show { display: block; }
+  .resultados div { padding: 10px 12px; cursor: pointer; font-size: .9rem; }
+  .resultados div:hover { background: var(--field); }
+  .resultados small { display: block; color: var(--muted); font-size: .72rem; }
+  .calc { color: var(--muted); }
+  .btn-sec { padding: 8px 14px; font-size: .85rem; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Registros Diários</header>
+<main>
+<form id="form" novalidate>
+  <h1>Novo TP/EPR</h1>
+  <p class="sub">Participantes em ordem: BA-CE, BA-LR, BA-MC e BA-2.</p>
+
+  <div class="grid">
+    <div>
+      <label for="equipe">Equipe <span class="req">*</span></label>
+      <select id="equipe" required>
+        <option value="">Selecione</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option selected>Delta</option>
+      </select>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="numero">Nº</label>
+      <input id="numero" readonly tabindex="-1">
+      <div class="hint" style="font-size:.72rem;color:var(--muted);margin-top:4px">Sequência automática por ano. Pode alterar o número.</div>
+    </div>
+    <div>
+      <label for="data">Data <span class="req">*</span></label>
+      <input id="data" type="date" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="hora">Hora <span class="req">*</span></label>
+      <input id="hora" type="time" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="turno">Turno</label>
+      <input id="turno" readonly tabindex="-1">
+    </div>
+    <div>
+      <label for="chefe">Chefe de equipe</label>
+      <input id="chefe" placeholder="Nome do chefe">
+    </div>
+  </div>
+
+  <div class="info" style="margin-top:18px">
+    O tempo da 4ª tomada é calculado automaticamente: (3ª tomada − 2ª tomada) / 1,7.
+  </div>
+
+  <div class="sec">
+    <h2>Participantes</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn-sec" id="addPart">+ Adicionar participante</button>
+      <button type="button" class="btn-sec" id="preencher">Preencher pela equipe</button>
+    </div>
+  </div>
+
+  <div id="linhas"></div>
+
+  <div style="margin-top:18px">
+    <label for="obs">Observação</label>
+    <textarea id="obs"></textarea>
+  </div>
+
+  <div class="actions">
+    <button type="reset" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary">Salvar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+
+  // Ordem fixa do documento: BA-CE, BA-LR, BA-MC (3) e BA-2 (5).
+  const FUNCOES = ['BA-CE', 'BA-LR', 'BA-MC', 'BA-MC', 'BA-MC', 'BA-2', 'BA-2', 'BA-2', 'BA-2', 'BA-2'];
+
+  // Exemplo: no sistema real, a lista vem do cadastro de bombeiros e APOC no Neon.
+  const PESSOAS = [
+    { id: 1, nome: 'MICHAEL ALEXANDRE DE AZEVEDO', funcao: 'BA-CE' },
+    { id: 2, nome: 'RAFAEL ADALTO DOS SANTOS', funcao: 'BA-LR' },
+    { id: 3, nome: 'ATAIDE MARINHO PEREIRA DA SILVA', funcao: 'BA-MC' },
+    { id: 4, nome: 'DOUGLAS AGUIR ROSA', funcao: 'BA-MC' },
+    { id: 5, nome: 'MARCELO RODRIGO VANZELLA', funcao: 'BA-MC' },
+    { id: 6, nome: 'ANDREY DE ARAUJO MONTANARO', funcao: 'BA-2' },
+    { id: 7, nome: 'CATIA CIRICO', funcao: 'BA-2' },
+    { id: 8, nome: 'FERNANDO TEMÍSTOCLES CIRICO', funcao: 'BA-2' },
+    { id: 9, nome: 'GUILHERME SERRA CARDIAS', funcao: 'BA-2' },
+    { id: 10, nome: 'JORGE RICARDO DOS PASSOS MASSEN', funcao: 'BA-2' }
+  ];
+
+  // Converte mm:ss em segundos e vice-versa
+  const paraSeg = (t) => { const [m, s] = t.split(':').map(Number); return m * 60 + s; };
+  const paraMmSs = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+
+  // Ano para o número sequencial (exemplo: 14/2026)
+  function numeroAuto() {
+    const ano = ($('#data').value || new Date().toISOString()).slice(0, 4);
+    $('#numero').value = String(14).padStart(3, '0') + '/' + ano;
+  }
+
+  // Turno pela hora: noturno 19:00–07:00, diurno 07:00–19:00
+  function atualizaTurno() {
+    const h = +($('#hora').value || '0').split(':')[0];
+    $('#turno').value = (h >= 19 || h < 7) ? 'Noturno' : 'Diurno';
+  }
+
+  function criaLinha(i, pessoa, funcaoExtra) {
+    const fixa = i < FUNCOES.length;
+    const funcao = fixa ? FUNCOES[i] : (funcaoExtra || 'BA-2');
+    const div = document.createElement('div');
+    div.className = 'linha';
+    div.dataset.idx = i;
+    div.dataset.funcao = funcao;
+    div.innerHTML = `
+      <div class="linha-topo">
+        <span class="num">${i + 1}</span>
+        ${fixa ? `<span class="funcao">${funcao}</span>`
+          : `<select class="sel-funcao">${['BA-CE','BA-LR','BA-MC','BA-2'].map(f => `<option ${f === funcao ? 'selected' : ''}>${f}</option>`).join('')}</select>
+             <button type="button" class="btn-sec remover">Remover</button>`}
+      </div>
+      <div class="linha-grid">
+        <div class="campo nome">
+          <label>Bombeiro</label>
+          <input class="inp-nome" placeholder="Selecione o bombeiro" autocomplete="off">
+          <div class="resultados"></div>
+          <div class="err"></div>
+        </div>
+        <div><label>1ª tomada (Calça + Bota)</label><input class="t" data-t="1" placeholder="mm:ss" maxlength="5" value="00:00"></div>
+        <div><label>2ª tomada (TP Completo)</label><input class="t" data-t="2" placeholder="mm:ss" maxlength="5" value="00:00"></div>
+        <div><label>3ª tomada (EPR + TP)</label><input class="t" data-t="3" placeholder="mm:ss" maxlength="5" value="00:00"></div>
+        <div><label>4ª tomada (EPR sem TP)</label><input class="t4" readonly tabindex="-1" value="00:00"></div>
+      </div>`;
+    $('#linhas').appendChild(div);
+
+    const input = div.querySelector('.inp-nome');
+    const box = div.querySelector('.resultados');
+    input.addEventListener('input', () => {
+      div.dataset.pessoaId = '';
+      const t = input.value.trim().toLowerCase();
+      if (!t) { box.classList.remove('show'); return; }
+      const achados = PESSOAS.filter(p => p.nome.toLowerCase().includes(t));
+      box.innerHTML = achados.map(p => `<div data-id="${p.id}">${p.nome}<small>${p.funcao}</small></div>`).join('')
+        || '<div><small>Nenhum resultado</small></div>';
+      box.classList.add('show');
+    });
+    box.addEventListener('click', e => {
+      const d = e.target.closest('div[data-id]');
+      if (!d) return;
+      const p = PESSOAS.find(x => x.id == d.dataset.id);
+      div.dataset.pessoaId = p.id;
+      input.value = p.nome;
+      box.classList.remove('show');
+    });
+
+    div.querySelectorAll('input.t').forEach(inp => {
+      inp.addEventListener('input', () => {
+        let v = inp.value.replace(/\D/g, '').slice(0, 4);
+        if (v.length > 2) v = v.slice(0, 2) + ':' + v.slice(2);
+        inp.value = v;
+        calculaQuarta(div);
+      });
+    });
+
+    const selFuncao = div.querySelector('.sel-funcao');
+    if (selFuncao) selFuncao.addEventListener('change', e => { div.dataset.funcao = e.target.value; });
+    const remover = div.querySelector('.remover');
+    if (remover) remover.addEventListener('click', () => { div.remove(); renumera(); });
+
+    if (pessoa) { div.dataset.pessoaId = pessoa.id; input.value = pessoa.nome; }
+  }
+
+  // 4ª tomada = (3ª − 2ª) / 1,7, arredondada para o segundo
+  function calculaQuarta(div) {
+    const t2 = div.querySelector('[data-t="2"]').value, t3 = div.querySelector('[data-t="3"]').value;
+    const ok = /^\d{2}:\d{2}$/.test(t2) && /^\d{2}:\d{2}$/.test(t3);
+    const quarta = div.querySelector('.t4');
+    if (!ok) { quarta.value = '00:00'; return; }
+    const diff = paraSeg(t3) - paraSeg(t2);
+    quarta.value = diff > 0 ? paraMmSs(Math.round(diff / 1.7)) : '00:00';
+  }
+
+  function montaLinhas(pessoas) {
+    $('#linhas').innerHTML = '';
+    for (let i = 0; i < FUNCOES.length; i++) criaLinha(i, pessoas && pessoas[i]);
+  }
+
+  $('#preencher').addEventListener('click', () => {
+    // No sistema real, puxa a equipe e a data do plantão no Neon.
+    montaLinhas(PESSOAS);
+    document.querySelectorAll('#linhas .linha').forEach(calculaQuarta);
+  });
+
+  // Renumera as linhas após remover uma participante extra
+  function renumera() {
+    document.querySelectorAll('#linhas .linha').forEach((d, i) => { d.querySelector('.num').textContent = i + 1; });
+  }
+  $('#addPart').addEventListener('click', () => {
+    criaLinha(document.querySelectorAll('#linhas .linha').length);
+  });
+
+  $('#data').addEventListener('change', numeroAuto);
+  $('#hora').addEventListener('change', atualizaTurno);
+
+  function agoraLocal() {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  }
+  function inicia() {
+    const iso = agoraLocal();
+    $('#data').value = iso.slice(0, 10);
+    $('#hora').value = iso.slice(11, 16);
+    numeroAuto(); atualizaTurno();
+    montaLinhas();
+  }
+  inicia();
+
+  function valida() {
+    let ok = true;
+    const eq = $('#equipe');
+    eq.classList.toggle('invalid', !eq.value);
+    eq.closest('div').querySelector('.err').textContent = eq.value ? '' : 'Selecione a equipe';
+    if (!eq.value) ok = false;
+
+    document.querySelectorAll('#linhas .linha').forEach(div => {
+      const semPessoa = !div.dataset.pessoaId;
+      div.querySelector('.inp-nome').classList.toggle('invalid', semPessoa);
+      div.querySelector('.err').textContent = semPessoa ? 'Selecione o bombeiro' : '';
+      if (semPessoa) ok = false;
+      const t2 = div.querySelector('[data-t="2"]').value, t3 = div.querySelector('[data-t="3"]').value;
+      if (/^\d{2}:\d{2}$/.test(t2) && /^\d{2}:\d{2}$/.test(t3) && paraSeg(t3) < paraSeg(t2)) {
+        ok = false;
+        div.querySelector('[data-t="3"]').classList.add('invalid');
+      }
+    });
+    return !!ok;
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Corrija os campos destacados. A 3ª tomada não pode ser menor que a 2ª.';
+      return;
+    }
+    const registro = {
+      equipe: $('#equipe').value,
+      numero: $('#numero').value,
+      data: $('#data').value,
+      hora: $('#hora').value,
+      turno: $('#turno').value,
+      chefe: $('#chefe').value.trim(),
+      participantes: [...document.querySelectorAll('#linhas .linha')].map(div => ({
+        pessoaId: +div.dataset.pessoaId,
+        funcao: div.dataset.funcao,
+        calcaBota: div.querySelector('[data-t="1"]').value,
+        tpCompleto: div.querySelector('[data-t="2"]').value,
+        eprTpCompleto: div.querySelector('[data-t="3"]').value,
+        eprSemTp: div.querySelector('.t4').value
+      })),
+      observacao: $('#obs').value.trim()
+    };
+    status.className = 'ok';
+    status.innerHTML = 'TP/EPR validado. Persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+  });
+
+  $('#cancelar').addEventListener('click', () => {
+    setTimeout(() => {
+      $('#status').className = ''; $('#status').textContent = '';
+      $('#obs').value = ''; $('#chefe').value = '';
+      inicia();
+    }, 0);
+  });
+</script>
+</body>
+</html>

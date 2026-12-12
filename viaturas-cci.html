@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viaturas CCI - SCI NVT</title>
+<meta name="claude:search" content="Viaturas CCI: gerenciador de panes e histórico de manutenção por viatura.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1000px; }
+  h1 { font-size:1.2rem; margin:0 0 4px; color:var(--acento2); }
+  .sub { color:var(--sec); font-size:.8rem; margin:0 0 16px; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:14px; }
+  label { display:block; font-size:.7rem; color:var(--sec); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+  select { width:100%; background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font:inherit; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Viaturas CCI</h1>
+  <p class="sub">Gerenciador de panes e histórico de manutenção das viaturas</p>
+  <div class="bloco">
+    <label for="vtr">Selecione a viatura *</label>
+    <select id="vtr"><option>— Selecione uma viatura —</option><option>FAÍSCA 02</option><option>FAÍSCA 03</option><option>FAÍSCA RT</option><option>CRS</option><option>CCI 333</option><option>CCI 320</option><option>CCI 319</option></select>
+  </div>
+  <div class="bloco">
+    <div class="vazio">Escolha um veículo acima para ver as panes e o histórico de manutenção.</div>
+  </div>
+</main>
+</body>
+</html>

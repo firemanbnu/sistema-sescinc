@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EPIs - SCI NVT</title>
+<meta name="claude:search" content="EPIs: funcionários com filtro por equipe, função e situação de validade do EPI (vencido ou a vencer em 40 dias ou 1 ano).">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  h1 { font-size:1.2rem; margin:0 0 4px; color:var(--acento2); }
+  .trilha { color:var(--sec); font-size:.8rem; margin-bottom:14px; }
+  .filtros { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px; }
+  @media (max-width:800px){ .filtros { grid-template-columns:1fr; } }
+  label { display:block; font-size:.7rem; color:var(--sec); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+  select { width:100%; background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font:inherit; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>EPIs</h1>
+  <div class="trilha">Funcionários &rsaquo; EPIs</div>
+  <div class="filtros">
+    <div><label for="equipe">Todas as Equipes</label><select id="equipe"><option>Todas as Equipes</option><option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option><option>Ferista</option><option>Embaixador</option></select></div>
+    <div><label for="funcao">Todas as Funções</label><select id="funcao"><option>Todas as Funções</option><option>BA-2</option><option>BA-MC</option><option>BA-CE</option><option>BA-LR</option><option>BA-RE</option><option>GS</option><option>OC</option></select></div>
+    <div><label for="validade">Todas as Validades</label><select id="validade"><option>Todas as Validades</option><option>Com EPI Vencido</option><option>Com EPI a Vencer (até 40 dias)</option><option>Com EPI a Vencer (até 1 ano)</option></select></div>
+  </div>
+  <div class="bloco">
+    <div class="vazio">Nenhum funcionário encontrado</div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funcionários - SCI NVT</title>
+<meta name="claude:search" content="Funcionários: lista de bombeiros e APOC com filtro por equipe e cargo, e contagem por tipo.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  h1 { font-size:1.2rem; margin:0 0 14px; color:var(--acento2); }
+  .filtros { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  @media (max-width:700px){ .filtros { grid-template-columns:1fr; } }
+  label { display:block; font-size:.7rem; color:var(--sec); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+  select { width:100%; background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font:inherit; }
+  .abas { display:flex; gap:8px; margin-bottom:12px; }
+  .abas button { border:1px solid var(--borda); background:transparent; color:var(--sec); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; font-size:.8rem; }
+  .abas button.ativa { background:rgba(59,130,246,.18); border-color:var(--acento); color:var(--acento2); }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+  .vazio small { display:block; margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Funcionários</h1>
+  <div class="filtros">
+    <div><label for="equipe">Todas as Equipes</label>
+      <select id="equipe"><option>Todas as Equipes</option><option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option><option>Ferista</option><option>Embaixador</option></select>
+    </div>
+    <div><label for="cargo">Todos os Cargos</label>
+      <select id="cargo"><option>Todos os Cargos</option><option>BA-2 - Bombeiro de Aeródromo</option><option>BA-MC - Motorista/Operador de CCI</option><option>BA-CE - Chefe de Equipe</option><option>BA-LR - Líder de Resgate</option><option>BA-RE - Resgatista</option><option>GS - Gerente de Seção Contra Incêndio</option><option>OC - Operador de Comunicações</option></select>
+    </div>
+  </div>
+  <div class="abas">
+    <button type="button" class="ativa">Todos <span>0</span></button>
+    <button type="button">Bombeiros <span>0</span></button>
+    <button type="button">APOC <span>0</span></button>
+  </div>
+  <div class="bloco">
+    <div class="vazio">Nenhum funcionário encontrado<small>Os funcionários cadastrados nos módulos de Bombeiros e APOC aparecerão aqui.</small></div>
+  </div>
+</main>
+<script>
+  document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
+    b.classList.add('ativa');
+  }));
+</script>
+</body>
+</html>

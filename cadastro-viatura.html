@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viaturas - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 880px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; }
+  #aba-cadastro { order: -1; margin-bottom: 18px; }
+  .abas { display: flex; gap: 8px; margin-bottom: 14px; order: -2; }
+  .aba-btn { padding: 9px 18px; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  .aba-btn.ativa { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 18px; }
+  h2 {
+    font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent);
+    margin: 26px 0 12px; font-weight: 700;
+  }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 720px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .actions .esq { margin-right: auto; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  button.perigo { color: var(--danger); border-color: #5a2a2f; }
+  button:hover { filter: brightness(1.1); }
+  .oculto { display: none !important; }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+
+  /* Lista */
+  .lista { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .lista-topo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .lista-topo input { flex: 1; min-width: 200px; }
+  .contagem { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+  .tabela { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; background: var(--panel); }
+  tr:last-child td { border-bottom: 0; }
+  tr.linha { cursor: pointer; }
+  tr.linha:hover td { background: rgba(91,140,255,.08); }
+  tr.linha.ativa td { background: rgba(91,140,255,.16); }
+  .sem { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Cadastros · Viaturas</header>
+<main>
+
+<div class="abas">
+  <button type="button" class="aba-btn ativa" data-aba="lista">Cadastrados</button>
+  <button type="button" class="aba-btn" data-aba="cadastro">Cadastrar</button>
+</div>
+<section class="lista" id="aba-lista">
+  <div class="lista-topo">
+    <input id="busca" placeholder="Pesquisar por prefixo, placa, marca ou modelo">
+    <button type="button" class="primary" id="btn-novo">+ Nova viatura</button>
+  </div>
+  <p class="contagem" id="contagem"></p>
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Prefixo</th><th>Placa</th><th>Marca / modelo</th><th>Tipo CCI</th><th>Status</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="contagem" style="margin:10px 0 0">Clique em uma viatura para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+</section>
+
+<section id="aba-cadastro" class="oculto">
+<form id="form" novalidate>
+  <h1 id="titulo">Nova Viatura</h1>
+
+  <div class="grid">
+    <div>
+      <label for="prefixo">Prefixo <span class="req">*</span></label>
+      <input id="prefixo" placeholder="Ex: CCI-02" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="placa">Placa</label>
+      <input id="placa" style="text-transform:uppercase">
+    </div>
+    <div>
+      <label for="renavam">Renavam</label>
+      <input id="renavam" inputmode="numeric">
+    </div>
+
+    <div>
+      <label for="tipo">Tipo</label>
+      <select id="tipo">
+        <option>CCI</option>
+      </select>
+    </div>
+    <div>
+      <label for="tipoCci">Tipo CCI</label>
+      <select id="tipoCci">
+        <option>CCI-2</option>
+      </select>
+    </div>
+    <div>
+      <label for="categoriaCat">Categoria CAT</label>
+      <select id="categoriaCat">
+        <option>CAT A</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="statusViatura">Status</label>
+      <select id="statusViatura">
+        <option>Operacional</option>
+        <option>Em manutenção</option>
+        <option>Inoperante</option>
+      </select>
+    </div>
+    <div>
+      <label for="marca">Marca</label>
+      <input id="marca">
+    </div>
+    <div>
+      <label for="modelo">Modelo</label>
+      <input id="modelo">
+    </div>
+
+    <div>
+      <label for="ano">Ano</label>
+      <input id="ano" type="number" min="1950" max="2100">
+    </div>
+    <div>
+      <label for="km">KM</label>
+      <input id="km" type="number" min="0">
+    </div>
+    <div>
+      <label for="horasMotor">Horas motor</label>
+      <input id="horasMotor" type="number" min="0">
+    </div>
+
+    <div>
+      <label for="cartao">Cartão combustível</label>
+      <input id="cartao">
+    </div>
+  </div>
+
+  <h2>Especificações técnicas CCI</h2>
+  <div class="grid">
+    <div>
+      <label for="capAgua">Capacidade água (L)</label>
+      <input id="capAgua" type="number" min="0">
+    </div>
+    <div>
+      <label for="capLge">Capacidade LGE (L)</label>
+      <input id="capLge" type="number" min="0">
+    </div>
+    <div>
+      <label for="modPo">Módulo pó químico</label>
+      <input id="modPo">
+    </div>
+    <div>
+      <label for="bombaModelo">Bomba modelo</label>
+      <input id="bombaModelo">
+    </div>
+    <div>
+      <label for="bombaVazao">Bomba vazão</label>
+      <input id="bombaVazao">
+    </div>
+    <div>
+      <label for="canhaoTetoModelo">Canhão teto modelo</label>
+      <input id="canhaoTetoModelo">
+    </div>
+    <div>
+      <label for="canhaoTetoAlcance">Canhão teto alcance</label>
+      <input id="canhaoTetoAlcance">
+    </div>
+    <div>
+      <label for="canhaoTetoVazao">Canhão teto vazão</label>
+      <input id="canhaoTetoVazao">
+    </div>
+    <div>
+      <label for="canhaoParachModelo">Canhão parach. modelo</label>
+      <input id="canhaoParachModelo">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="perigo oculto esq" id="excluir">Excluir viatura</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary" id="salvar">Salvar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</section>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Viaturas cadastradas. Começa vazio; os dados entram aqui quando forem enviados.
+  let registros = [];
+  let editandoId = null;
+  let proximoId = 1;
+
+  function valida() {
+    const el = $('#prefixo');
+    const vazio = !el.value.trim();
+    el.classList.toggle('invalid', vazio);
+    el.closest('div').querySelector('.err').textContent = vazio ? 'Campo obrigatório' : '';
+    return !vazio;
+  }
+
+  const num = (id) => $(id).value === '' ? null : +$(id).value;
+
+  function coletar() {
+    return {
+      prefixo: $('#prefixo').value.trim(),
+      placa: $('#placa').value.trim().toUpperCase(),
+      renavam: $('#renavam').value.trim(),
+      tipo: $('#tipo').value,
+      tipoCci: $('#tipoCci').value,
+      categoriaCat: $('#categoriaCat').value,
+      status: $('#statusViatura').value,
+      marca: $('#marca').value.trim(),
+      modelo: $('#modelo').value.trim(),
+      ano: num('#ano'),
+      km: num('#km'),
+      horasMotor: num('#horasMotor'),
+      cartaoCombustivel: $('#cartao').value.trim(),
+      especificacoesCci: {
+        capacidadeAguaL: num('#capAgua'),
+        capacidadeLgeL: num('#capLge'),
+        moduloPoQuimico: $('#modPo').value.trim(),
+        bombaModelo: $('#bombaModelo').value.trim(),
+        bombaVazao: $('#bombaVazao').value.trim(),
+        canhaoTetoModelo: $('#canhaoTetoModelo').value.trim(),
+        canhaoTetoAlcance: $('#canhaoTetoAlcance').value.trim(),
+        canhaoTetoVazao: $('#canhaoTetoVazao').value.trim(),
+        canhaoParachModelo: $('#canhaoParachModelo').value.trim()
+      }
+    };
+  }
+
+  function preencher(r) {
+    const e = r.especificacoesCci || {};
+    $('#prefixo').value = r.prefixo || '';
+    $('#placa').value = r.placa || '';
+    $('#renavam').value = r.renavam || '';
+    $('#tipo').value = r.tipo || 'CCI';
+    $('#tipoCci').value = r.tipoCci || 'CCI-2';
+    $('#categoriaCat').value = r.categoriaCat || 'CAT A';
+    $('#statusViatura').value = r.status || 'Operacional';
+    $('#marca').value = r.marca || '';
+    $('#modelo').value = r.modelo || '';
+    $('#ano').value = r.ano ?? '';
+    $('#km').value = r.km ?? '';
+    $('#horasMotor').value = r.horasMotor ?? '';
+    $('#cartao').value = r.cartaoCombustivel || '';
+    $('#capAgua').value = e.capacidadeAguaL ?? '';
+    $('#capLge').value = e.capacidadeLgeL ?? '';
+    $('#modPo').value = e.moduloPoQuimico || '';
+    $('#bombaModelo').value = e.bombaModelo || '';
+    $('#bombaVazao').value = e.bombaVazao || '';
+    $('#canhaoTetoModelo').value = e.canhaoTetoModelo || '';
+    $('#canhaoTetoAlcance').value = e.canhaoTetoAlcance || '';
+    $('#canhaoTetoVazao').value = e.canhaoTetoVazao || '';
+    $('#canhaoParachModelo').value = e.canhaoParachModelo || '';
+  }
+
+  // ===== Lista =====
+  function desenharLista() {
+    const q = $('#busca').value.trim().toLowerCase();
+    const lista = registros.filter(r =>
+      !q || [r.prefixo, r.placa, r.marca, r.modelo].some(v => (v || '').toLowerCase().includes(q))
+    ).sort((a, b) => (a.prefixo || '').localeCompare(b.prefixo || ''));
+    $('#contagem').textContent = `${lista.length} de ${registros.length} viaturas`;
+    $('#corpo').innerHTML = lista.length ? lista.map(r => `
+      <tr class="linha ${r.id === editandoId ? 'ativa' : ''}" data-id="${r.id}">
+        <td>${esc(r.prefixo)}</td>
+        <td>${esc(r.placa)}</td>
+        <td>${esc([r.marca, r.modelo].filter(Boolean).join(' / '))}</td>
+        <td>${esc(r.tipoCci)}</td>
+        <td>${esc(r.status)}</td>
+      </tr>`).join('')
+      : '<tr><td colspan="5" class="sem">Nenhuma viatura cadastrada ainda</td></tr>';
+  }
+
+  function modoEdicao(r) {
+    editandoId = r ? r.id : null;
+    form.reset();
+    form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    form.querySelectorAll('.err').forEach(el => el.textContent = '');
+    $('#status').className = ''; $('#status').textContent = '';
+    if (r) {
+      preencher(r);
+      $('#titulo').textContent = 'Editando: ' + r.prefixo;
+      $('#salvar').textContent = 'Salvar alterações';
+      $('#excluir').classList.remove('oculto');
+    } else {
+      $('#titulo').textContent = 'Nova Viatura';
+      $('#salvar').textContent = 'Salvar';
+      $('#excluir').classList.add('oculto');
+    }
+    desenharLista();
+  }
+
+  $('#busca').addEventListener('input', desenharLista);
+  $('#btn-novo').addEventListener('click', () => abrirCadastro(null));
+  $('#corpo').addEventListener('click', e => {
+    const tr = e.target.closest('tr.linha');
+    if (!tr) return;
+    const r = registros.find(x => String(x.id) === tr.dataset.id);
+    if (r) abrirCadastro(r);
+  });
+
+  // ===== Salvar =====
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os campos obrigatórios destacados.';
+      return;
+    }
+    const edicao = editandoId !== null;
+    const dados = coletar();
+    if (edicao) registros = registros.map(r => r.id === editandoId ? { ...r, ...dados } : r);
+    else registros.push({ id: proximoId++, ...dados });
+    status.className = 'ok';
+    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Viatura validada nesta sessão.') +
+      ' A gravação no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(dados, null, 2) + '</pre>';
+    desenharLista();
+  });
+
+  // ===== Excluir =====
+  $('#excluir').addEventListener('click', () => {
+    const r = registros.find(x => x.id === editandoId);
+    if (!r) return;
+    if (!confirm(`Excluir a viatura ${r.prefixo} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    registros = registros.filter(x => x.id !== editandoId);
+    modoEdicao(null);
+    mostrarAba('lista');
+  });
+
+  // ===== Cancelar =====
+  $('#cancelar').addEventListener('click', () => { modoEdicao(null); mostrarAba('lista'); });
+
+  // ===== Abas: Cadastrados (padrão, aberta ao carregar) e Cadastrar =====
+  // Ao editar um item, o formulário aparece em cima e a lista continua embaixo.
+  function mostrarAba(nome) {
+    document.querySelectorAll('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+    const editando = editandoId !== null;
+    $('#aba-lista').classList.toggle('oculto', nome === 'cadastro' && !editando);
+    $('#aba-cadastro').classList.toggle('oculto', nome === 'lista' && !editando);
+    if (nome === 'lista') desenharLista();
+  }
+  function abrirCadastro(r) {
+    modoEdicao(r);
+    mostrarAba(r ? 'lista' : 'cadastro');
+  }
+  document.querySelectorAll('.aba-btn').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (btn.dataset.aba === 'cadastro') modoEdicao(null);
+      mostrarAba(btn.dataset.aba);
+    }));
+
+  modoEdicao(null);
+  mostrarAba('lista');
+</script>
+</body>
+</html>

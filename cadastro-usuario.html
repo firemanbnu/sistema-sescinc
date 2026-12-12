@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Usuários do Sistema - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 760px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; }
+  #aba-cadastro { order: -1; margin-bottom: 18px; }
+  .abas { display: flex; gap: 8px; margin-bottom: 14px; order: -2; }
+  .aba-btn { padding: 9px 18px; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  .aba-btn.ativa { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 18px; }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input.invalid { border-color: var(--danger); }
+  .campo { margin-bottom: 16px; position: relative; }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .hint { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .central {
+    display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--accent);
+    border-radius: 10px; margin-bottom: 18px; cursor: pointer; background: rgba(91,140,255,.06);
+  }
+  .central input { width: auto; margin-top: 3px; accent-color: var(--accent); }
+  .central strong { font-size: .92rem; font-weight: 600; }
+  .central small { display: block; color: var(--muted); font-size: .75rem; margin-top: 3px; }
+  .resultados {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; max-height: 220px; overflow-y: auto; display: none;
+  }
+  .resultados.show { display: block; }
+  .resultados div { padding: 10px 12px; cursor: pointer; font-size: .9rem; }
+  .resultados div:hover { background: var(--field); }
+  .resultados small { display: block; color: var(--muted); font-size: .72rem; }
+  .vinculo {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-top: 10px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--field);
+  }
+  .vinculo .avatar {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--accent-2); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; flex-shrink: 0;
+  }
+  .vinculo .info { flex: 1; font-size: .9rem; font-weight: 600; }
+  .vinculo small { display: block; color: var(--muted); font-weight: 400; font-size: .75rem; }
+  .vinculo button { padding: 4px 10px; font-size: .75rem; }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .actions .esq { margin-right: auto; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  button.perigo { color: var(--danger); border-color: #5a2a2f; }
+  button:hover { filter: brightness(1.1); }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+  .ocultar, .oculto { display: none !important; }
+
+  /* Lista */
+  .lista { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .lista-topo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .lista-topo input { flex: 1; min-width: 200px; }
+  .contagem { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+  .tabela { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 420px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; background: var(--panel); }
+  tr:last-child td { border-bottom: 0; }
+  tr.linha { cursor: pointer; }
+  tr.linha:hover td { background: rgba(91,140,255,.08); }
+  tr.linha.ativa td { background: rgba(91,140,255,.16); }
+  .sem { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Cadastros · Usuários do sistema</header>
+<main>
+
+<div class="abas">
+  <button type="button" class="aba-btn ativa" data-aba="lista">Cadastrados</button>
+  <button type="button" class="aba-btn" data-aba="cadastro">Cadastrar</button>
+</div>
+<section class="lista" id="aba-lista">
+  <div class="lista-topo">
+    <input id="busca" placeholder="Pesquisar por login ou vínculo">
+    <button type="button" class="primary" id="btn-novo">+ Novo usuário</button>
+  </div>
+  <p class="contagem" id="contagem"></p>
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Login</th><th>Vinculado a</th><th>Tipo</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="contagem" style="margin:10px 0 0">Clique em um usuário para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+</section>
+
+<section id="aba-cadastro" class="oculto">
+<form id="form" novalidate>
+  <h1 id="titulo">Novo Usuário</h1>
+
+  <label class="central" for="central">
+    <input type="checkbox" id="central">
+    <div><strong>Conta da Central da equipe</strong>
+    <small>Login compartilhado de quem está na central no plantão. Não é uma pessoa do cadastro.</small></div>
+  </label>
+
+  <div class="campo" id="campoPessoa">
+    <label for="buscaPessoa">Nome Completo</label>
+    <input id="buscaPessoa" placeholder="Buscar bombeiro ou APOC..." autocomplete="off">
+    <div class="resultados" id="resultados"></div>
+    <div class="vinculo ocultar" id="vinculo">
+      <div class="avatar" id="avatar"></div>
+      <div class="info"><span id="vNome"></span><small id="vDesc"></small></div>
+      <button type="button" id="desvincular">Desvincular</button>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="login">Usuário (Login) <span class="req">*</span></label>
+    <input id="login" autocomplete="off" required>
+    <div class="err"></div>
+  </div>
+
+  <div class="campo">
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="new-password">
+    <div class="hint">Deixe em branco para manter a senha atual. Mínimo de 8 caracteres.</div>
+    <div class="err"></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="perigo oculto esq" id="excluir">Excluir usuário</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary" id="salvar">Salvar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</section>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Usuários cadastrados. Começa vazio; os dados entram aqui quando forem enviados.
+  let registros = [];
+  let editandoId = null;
+  let proximoId = 1;
+
+  // Lista de exemplo: no sistema real, vem da tabela de bombeiros e APOC no Neon.
+  const PESSOAS = [
+    { id: 1, nome: 'Michael Alexandre de Azevedo', nomeGuerra: 'Alexandre', cargo: 'BA-CE - Chefe de Equipe', tipo: 'BOMBEIRO' }
+  ];
+
+  let pessoaSelecionada = null;
+
+  function renderVinculo(p) {
+    $('#vNome').textContent = p.nomeGuerra;
+    $('#vDesc').textContent = p.cargo + ' · ' + p.tipo;
+    $('#avatar').textContent = p.nomeGuerra.slice(0, 1).toUpperCase();
+    $('#vinculo').classList.remove('ocultar');
+    $('#buscaPessoa').classList.add('ocultar');
+  }
+
+  function desvincular() {
+    pessoaSelecionada = null;
+    $('#vinculo').classList.add('ocultar');
+    $('#buscaPessoa').classList.remove('ocultar');
+    $('#buscaPessoa').value = '';
+  }
+
+  $('#buscaPessoa').addEventListener('input', e => {
+    const t = e.target.value.trim().toLowerCase();
+    const box = $('#resultados');
+    if (!t) { box.classList.remove('show'); return; }
+    const achados = PESSOAS.filter(p => (p.nome + ' ' + p.nomeGuerra).toLowerCase().includes(t));
+    box.innerHTML = achados.map(p => `<div data-id="${p.id}">${esc(p.nome)}<small>${esc(p.cargo)} · ${esc(p.tipo)}</small></div>`).join('')
+      || '<div><small>Nenhum resultado</small></div>';
+    box.classList.add('show');
+  });
+
+  $('#resultados').addEventListener('click', e => {
+    const div = e.target.closest('div[data-id]');
+    if (!div) return;
+    pessoaSelecionada = PESSOAS.find(p => p.id == div.dataset.id);
+    renderVinculo(pessoaSelecionada);
+    $('#resultados').classList.remove('show');
+  });
+
+  $('#desvincular').addEventListener('click', desvincular);
+
+  // Conta da Central: esconde a busca de pessoa e não exige vínculo
+  $('#central').addEventListener('change', e => {
+    const on = e.target.checked;
+    $('#campoPessoa').classList.toggle('ocultar', on);
+    if (on) { pessoaSelecionada = null; desvincular(); }
+  });
+
+  function valida() {
+    let ok = true;
+    const login = $('#login');
+    const vazioLogin = !login.value.trim();
+    login.classList.toggle('invalid', vazioLogin);
+    login.closest('.campo').querySelector('.err').textContent = vazioLogin ? 'Campo obrigatório' : '';
+    if (vazioLogin) ok = false;
+
+    const senha = $('#senha');
+    const curtaSenha = senha.value.length > 0 && senha.value.length < 8;
+    senha.classList.toggle('invalid', curtaSenha);
+    senha.closest('.campo').querySelector('.err').textContent = curtaSenha ? 'Senha com menos de 8 caracteres' : '';
+    if (curtaSenha) ok = false;
+
+    if (!$('#central').checked && !pessoaSelecionada) {
+      ok = false;
+      $('#buscaPessoa').classList.add('invalid');
+      $('#campoPessoa').querySelector('.err') || $('#campoPessoa').insertAdjacentHTML('beforeend', '<div class="err">Vincule uma pessoa do cadastro ou marque a Conta da Central</div>');
+    } else {
+      $('#buscaPessoa').classList.remove('invalid');
+      const e = $('#campoPessoa').querySelector('.err');
+      if (e) e.remove();
+    }
+    return ok;
+  }
+
+  // A senha nunca é exibida nem gravada em texto: o backend deve armazenar apenas o hash.
+  function coletar() {
+    const central = $('#central').checked;
+    return {
+      login: $('#login').value.trim(),
+      contaCentral: central,
+      pessoaId: !central && pessoaSelecionada ? pessoaSelecionada.id : null,
+      vinculo: central ? 'Conta da Central' : (pessoaSelecionada ? pessoaSelecionada.nomeGuerra : ''),
+      tipo: central ? 'Conta da Central' : 'Pessoa do cadastro',
+      senhaAlterada: $('#senha').value.length > 0
+    };
+  }
+
+  function preencher(r) {
+    $('#central').checked = !!r.contaCentral;
+    $('#campoPessoa').classList.toggle('ocultar', !!r.contaCentral);
+    if (r.pessoaId) {
+      pessoaSelecionada = PESSOAS.find(p => p.id == r.pessoaId) || null;
+      if (pessoaSelecionada) renderVinculo(pessoaSelecionada);
+    } else {
+      desvincular();
+    }
+    $('#login').value = r.login || '';
+    $('#senha').value = '';
+  }
+
+  // ===== Lista =====
+  function desenharLista() {
+    const q = $('#busca').value.trim().toLowerCase();
+    const lista = registros.filter(r =>
+      !q || [r.login, r.vinculo].some(v => (v || '').toLowerCase().includes(q))
+    ).sort((a, b) => (a.login || '').localeCompare(b.login || ''));
+    $('#contagem').textContent = `${lista.length} de ${registros.length} usuários`;
+    $('#corpo').innerHTML = lista.length ? lista.map(r => `
+      <tr class="linha ${r.id === editandoId ? 'ativa' : ''}" data-id="${r.id}">
+        <td>${esc(r.login)}</td>
+        <td>${esc(r.vinculo)}</td>
+        <td>${esc(r.tipo)}</td>
+      </tr>`).join('')
+      : '<tr><td colspan="3" class="sem">Nenhum usuário cadastrado ainda</td></tr>';
+  }
+
+  function modoEdicao(r) {
+    editandoId = r ? r.id : null;
+    form.reset();
+    desvincular();
+    $('#campoPessoa').classList.remove('ocultar');
+    form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    form.querySelectorAll('.err').forEach(el => el.textContent = '');
+    document.querySelectorAll('#campoPessoa .err').forEach(el => el.remove());
+    $('#status').className = ''; $('#status').textContent = '';
+    if (r) {
+      preencher(r);
+      $('#titulo').textContent = 'Editando: ' + r.login;
+      $('#salvar').textContent = 'Salvar alterações';
+      $('#excluir').classList.remove('oculto');
+    } else {
+      $('#titulo').textContent = 'Novo Usuário';
+      $('#salvar').textContent = 'Salvar';
+      $('#excluir').classList.add('oculto');
+    }
+    desenharLista();
+  }
+
+  $('#busca').addEventListener('input', desenharLista);
+  $('#btn-novo').addEventListener('click', () => abrirCadastro(null));
+  $('#corpo').addEventListener('click', e => {
+    const tr = e.target.closest('tr.linha');
+    if (!tr) return;
+    const r = registros.find(x => String(x.id) === tr.dataset.id);
+    if (r) abrirCadastro(r);
+  });
+
+  // ===== Salvar =====
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Corrija os campos destacados.';
+      return;
+    }
+    const edicao = editandoId !== null;
+    const dados = coletar();
+    if (edicao) registros = registros.map(r => r.id === editandoId ? { ...r, ...dados } : r);
+    else registros.push({ id: proximoId++, ...dados });
+    status.className = 'ok';
+    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Usuário validado nesta sessão.') +
+      ' A gravação no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(dados, null, 2) + '</pre>';
+    desenharLista();
+  });
+
+  // ===== Excluir =====
+  $('#excluir').addEventListener('click', () => {
+    const r = registros.find(x => x.id === editandoId);
+    if (!r) return;
+    if (!confirm(`Excluir o usuário ${r.login} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    registros = registros.filter(x => x.id !== editandoId);
+    modoEdicao(null);
+    mostrarAba('lista');
+  });
+
+  // ===== Cancelar =====
+  $('#cancelar').addEventListener('click', () => { modoEdicao(null); mostrarAba('lista'); });
+
+  // ===== Abas: Cadastrados (padrão, aberta ao carregar) e Cadastrar =====
+  // Ao editar um item, o formulário aparece em cima e a lista continua embaixo.
+  function mostrarAba(nome) {
+    document.querySelectorAll('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+    const editando = editandoId !== null;
+    $('#aba-lista').classList.toggle('oculto', nome === 'cadastro' && !editando);
+    $('#aba-cadastro').classList.toggle('oculto', nome === 'lista' && !editando);
+    if (nome === 'lista') desenharLista();
+  }
+  function abrirCadastro(r) {
+    modoEdicao(r);
+    mostrarAba(r ? 'lista' : 'cadastro');
+  }
+  document.querySelectorAll('.aba-btn').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (btn.dataset.aba === 'cadastro') modoEdicao(null);
+      mostrarAba(btn.dataset.aba);
+    }));
+
+  modoEdicao(null);
+  mostrarAba('lista');
+</script>
+</body>
+</html>

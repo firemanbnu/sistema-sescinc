@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hidrantes - SCI NVT</title>
+<meta name="claude:search" content="Cadastro de hidrantes: filtro por status (ativo, em manutenção, fora de uso) e novo hidrante.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  .topo { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  h1 { font-size:1.2rem; margin:0; color:var(--acento2); }
+  button.primario { background:var(--acento); border:1px solid var(--acento); color:#fff; border-radius:8px; padding:8px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  .filtros { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .filtros button { border:1px solid var(--borda); background:transparent; color:var(--sec); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; font-size:.8rem; }
+  .filtros button.ativa { background:rgba(59,130,246,.18); border-color:var(--acento); color:var(--acento2); }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .total { color:var(--sec); font-size:.8rem; margin-bottom:10px; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+  .vazio small { display:block; margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topo"><h1>Hidrantes</h1><button type="button" class="primario">Novo Hidrante</button></div>
+  <div class="filtros">
+    <button type="button" class="ativa">Todos os Status</button>
+    <button type="button">Ativo</button>
+    <button type="button">Em Manutenção</button>
+    <button type="button">Fora de Uso</button>
+  </div>
+  <div class="bloco">
+    <div class="total">Total: 0 hidrantes</div>
+    <div class="vazio">Nenhum hidrante encontrado<small>Clique em "Novo Hidrante" para cadastrar.</small></div>
+  </div>
+</main>
+</body>
+</html>

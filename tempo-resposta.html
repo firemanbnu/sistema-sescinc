@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Novo Treino de Tempo Resposta - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --field: #0c1119; --border: #2a3448;
+    --text: #e6eaf2; --muted: #8a94a8; --accent: #5b8cff; --accent-2: #3d6fe0;
+    --danger: #ff6b6b; --ok: #4cd49a; --f2: #f5b400; --f3: #3ddc97;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 1.2rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: .85rem; margin: 0 0 16px; }
+  .info { background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: .85rem; color: var(--muted); margin-bottom: 18px; }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(3, 1fr); }
+  .grid2 { display: grid; gap: 14px 16px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 720px) { .grid, .grid2 { grid-template-columns: 1fr; } }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  label .req { color: var(--danger); }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .faisca { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 18px; background: var(--field); }
+  .faisca h2 { font-size: .85rem; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .f2 h2 { color: var(--f2); }
+  .f3 h2 { color: var(--f3); }
+  .campo { position: relative; }
+  .resultados {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 4px; max-height: 200px; overflow-y: auto; display: none;
+  }
+  .resultados.show { display: block; }
+  .resultados div { padding: 10px 12px; cursor: pointer; font-size: .9rem; }
+  .resultados div:hover { background: var(--panel); }
+  .resultados small { display: block; color: var(--muted); font-size: .72rem; }
+  .tempos { display: grid; gap: 12px; grid-template-columns: 1fr 1fr 1fr; margin-top: 12px; }
+  @media (max-width: 720px) { .tempos { grid-template-columns: 1fr; } }
+  .txt { margin-top: 18px; }
+  .sec-titulo { font-size: .85rem; margin: 24px 0 10px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .txts { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 720px) { .txts { grid-template-columns: 1fr; } }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Registros Diários</header>
+<main>
+<form id="form" novalidate>
+  <h1>Novo Treino de Tempo Resposta</h1>
+  <p class="sub">Textos preenchidos com o modelo de referência. A equipagem é carregada pela equipe e data do plantão e pode ser alterada por quem estiver criando o documento.</p>
+
+  <div class="grid">
+    <div>
+      <label for="equipe">Equipe <span class="req">*</span></label>
+      <select id="equipe" required>
+        <option value="">Selecione</option>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+      </select>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="numero">Nº do relatório</label>
+      <input id="numero" type="number" min="1">
+      <div class="hint" style="font-size:.72rem;color:var(--muted);margin-top:4px">Sequência automática por ano. Pode alterar o número.</div>
+    </div>
+    <div>
+      <label for="data">Data <span class="req">*</span></label>
+      <input id="data" type="date" required>
+      <div class="err"></div>
+    </div>
+    <div>
+      <label for="hora">Hora <span class="req">*</span></label>
+      <input id="hora" type="time" required>
+      <div class="err"></div>
+    </div>
+    <div style="grid-column: span 2">
+      <label for="local">Local</label>
+      <input id="local" value="CABECEIRA 26">
+    </div>
+  </div>
+
+  <div class="faisca f2" id="f2">
+    <h2>Faísca 2</h2>
+    <div class="grid2">
+      <div class="campo">
+        <label>CCI</label>
+        <select class="cci" required></select>
+        <div class="err"></div>
+      </div>
+      <div>
+        <label>Conceito</label>
+        <select class="conceito"><option value="">Selecione</option><option>A</option><option>B</option><option>C</option></select>
+      </div>
+      <div class="campo"><label>BA-MC</label><input class="pessoa" data-f="mc" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div>
+        <label>Performance</label>
+        <select class="performance"><option value="">Selecione</option><option>Satisfatório</option><option>Regular</option><option>Irregular</option></select>
+      </div>
+      <div class="campo"><label>BA-CE</label><input class="pessoa" data-f="ce" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div></div>
+      <div class="campo"><label>BA-2</label><input class="pessoa" data-f="b2a" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div></div>
+    </div>
+    <div class="tempos">
+      <div><label>T1 (hh:mm:ss)</label><input class="tempo" data-t="1" placeholder="00:00:00" maxlength="8"></div>
+      <div><label>T2 (hh:mm:ss)</label><input class="tempo" data-t="2" placeholder="00:00:00" maxlength="8"></div>
+      <div><label>T3 (hh:mm:ss)</label><input class="tempo" data-t="3" placeholder="00:00:00" maxlength="8"></div>
+    </div>
+  </div>
+
+  <div class="faisca f3" id="f3">
+    <h2>Faísca 3</h2>
+    <div class="grid2">
+      <div class="campo">
+        <label>CCI</label>
+        <select class="cci" required></select>
+        <div class="err"></div>
+      </div>
+      <div>
+        <label>Conceito</label>
+        <select class="conceito"><option value="">Selecione</option><option>A</option><option>B</option><option>C</option></select>
+      </div>
+      <div class="campo"><label>BA-MC</label><input class="pessoa" data-f="mc" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div>
+        <label>Performance</label>
+        <select class="performance"><option value="">Selecione</option><option>Satisfatório</option><option>Regular</option><option>Irregular</option></select>
+      </div>
+      <div class="campo"><label>BA-2</label><input class="pessoa" data-f="b2b" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div></div>
+      <div class="campo"><label>BA-2</label><input class="pessoa" data-f="b2c" placeholder="Selecione o bombeiro" autocomplete="off"><div class="resultados"></div><div class="err"></div></div>
+      <div></div>
+    </div>
+    <div class="tempos">
+      <div><label>T1 (hh:mm:ss)</label><input class="tempo" data-t="1" placeholder="00:00:00" maxlength="8"></div>
+      <div><label>T2 (hh:mm:ss)</label><input class="tempo" data-t="2" placeholder="00:00:00" maxlength="8"></div>
+      <div><label>T3 (hh:mm:ss)</label><input class="tempo" data-t="3" placeholder="00:00:00" maxlength="8"></div>
+    </div>
+  </div>
+
+  <div class="sec-titulo">Textos do relatório</div>
+  <div class="txts">
+    <div><label>Observações</label><textarea id="t_obs">Treinamento realizado com briefing e acordado junto ao APOC, TWR e Equipe</textarea></div>
+    <div><label>Resumo do exercício</label><textarea id="t_resumo">EXERCÍCIO EXECUTADO SEM INTERCORRÊNCIAS E DENTRO DO ESPERADO</textarea></div>
+    <div><label>Considerações finais</label><textarea id="t_final">SEM APONTAMENTOS</textarea></div>
+    <div><label>Coordenação TWR/SPE/SCI</label><textarea id="t_coord">SCI / TWR / APOC</textarea></div>
+    <div><label>Acionamento</label><textarea id="t_acion">A TWR ACIONOU O ALARME, ATRAVÉS DO SAE, SEM ALTERAÇÃO NO SEU FUNCIONAMENTO.</textarea></div>
+    <div><label>Sistema de alarmes</label><textarea id="t_alarmes">EXECUTADO ACIONAMENTO DE UM SILVO LONGO DE 30s, CONFORME PRECONIZADO.</textarea></div>
+    <div><label>Comunicação / fraseologia</label><textarea id="t_fraseo">UTILIZADA FRASEOLOGIA PADRÃO</textarea></div>
+    <div><label>Deslocamento VTR's</label><textarea id="t_desl">VIATURAS DESLOCARAM APENAS APÓS CONFIRMAÇÃO DO BA-CE, EM FORMATO DE ESCAMA NA PISTA.</textarea></div>
+    <div><label>Visibilidade e superfície</label><textarea id="t_vis">AS CONDIÇÕES ERAM PERFEITAS</textarea></div>
+    <div><label>Procedimento PCINC</label><textarea id="t_pcinc">TODOS PROCEDIMENTOS PREVISTOS NO PCINC FORAM SEGUIDOS</textarea></div>
+    <div><label>Tempo resposta</label><textarea id="t_tempo">O TEMPO RESPOSTA FOI ATINGIDO EM CONFORMIDADE COM A LEGISLAÇÃO</textarea></div>
+    <div><label>Feedback SPE</label><textarea id="t_fspe">NÃO HOUVE FEEDBACK DO SPE/APOC</textarea></div>
+    <div><label>Feedback TWR</label><textarea id="t_ftwr">NÃO HOUVE FEEDBACK DA TWR</textarea></div>
+    <div><label>Feedback SCI</label><textarea id="t_fsci">EFETUADO FEEDBACK APÓS O EXERCÍCIO COM A EQUIPE, PARABENIZANDO PELO OBJETIVO ALCANÇADO</textarea></div>
+  </div>
+
+  <div class="grid2" style="margin-top:18px">
+    <div>
+      <label for="chefe">Chefe de equipe</label>
+      <input id="chefe" placeholder="Nome do chefe de equipe">
+    </div>
+    <div>
+      <label for="gs">GS / Embaixador (gerente)</label>
+      <input id="gs" value="Gustavo Aurelio Costa" readonly tabindex="-1">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="reset" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary">Salvar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+
+  // Exemplos: viaturas vêm do cadastro de viaturas (CCI) e pessoas do cadastro de bombeiros/APOC no Neon.
+  const VIATURAS = [
+    { id: 1, prefixo: 'CCI 319' },
+    { id: 2, prefixo: 'CCI 320' }
+  ];
+  const PESSOAS = [
+    { id: 1, nome: 'DANIEL', funcao: 'BA-MC' },
+    { id: 2, nome: 'GILBERTO', funcao: 'BA-MC' },
+    { id: 3, nome: 'THEODORO DE SOUZA', funcao: 'BA-CE' },
+    { id: 4, nome: 'VINICIUS CAMINADA', funcao: 'BA-2' },
+    { id: 5, nome: 'ADAILTON', funcao: 'BA-2' },
+    { id: 6, nome: 'STEPHANIE', funcao: 'BA-2' }
+  ];
+
+  // Preenche as listas de CCI com as viaturas cadastradas
+  document.querySelectorAll('select.cci').forEach(sel => {
+    sel.innerHTML = '<option value="">Selecione a viatura</option>' +
+      VIATURAS.map(v => `<option value="${v.id}">${v.prefixo}</option>`).join('');
+  });
+
+  // Busca de bombeiro
+  document.querySelectorAll('input.pessoa').forEach(input => {
+    const box = input.closest('.campo').querySelector('.resultados');
+    input.addEventListener('input', () => {
+      input.dataset.pessoaId = '';
+      const t = input.value.trim().toLowerCase();
+      if (!t) { box.classList.remove('show'); return; }
+      const achados = PESSOAS.filter(p => (p.nome + ' ' + p.funcao).toLowerCase().includes(t));
+      box.innerHTML = achados.map(p => `<div data-id="${p.id}">${p.nome}<small>${p.funcao}</small></div>`).join('')
+        || '<div><small>Nenhum resultado</small></div>';
+      box.classList.add('show');
+    });
+    box.addEventListener('click', e => {
+      const d = e.target.closest('div[data-id]');
+      if (!d) return;
+      const p = PESSOAS.find(x => x.id == d.dataset.id);
+      input.dataset.pessoaId = p.id;
+      input.value = p.nome;
+      box.classList.remove('show');
+    });
+  });
+
+  // Tempos em hh:mm:ss enquanto digita
+  document.querySelectorAll('input.tempo').forEach(inp => {
+    inp.addEventListener('input', () => {
+      let v = inp.value.replace(/\D/g, '').slice(0, 6);
+      if (v.length > 4) v = v.slice(0, 2) + ':' + v.slice(2, 4) + ':' + v.slice(4);
+      else if (v.length > 2) v = v.slice(0, 2) + ':' + v.slice(2);
+      inp.value = v;
+    });
+  });
+
+  function agoraLocal() {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString();
+  }
+  function inicia() {
+    const iso = agoraLocal();
+    $('#data').value = iso.slice(0, 10);
+    $('#hora').value = iso.slice(11, 16);
+    $('#numero').value = 25;
+  }
+  inicia();
+
+  function marca(el, msg) {
+    el.classList.toggle('invalid', !!msg);
+    const err = el.closest('div').querySelector('.err');
+    if (err) err.textContent = msg || '';
+    return !msg;
+  }
+
+  function valida() {
+    let ok = true;
+    ok &= marca($('#equipe'), $('#equipe').value ? '' : 'Selecione a equipe');
+    ok &= marca($('#data'), $('#data').value ? '' : 'Campo obrigatório');
+    ok &= marca($('#hora'), $('#hora').value ? '' : 'Campo obrigatório');
+    document.querySelectorAll('.faisca').forEach(f => {
+      const cci = f.querySelector('select.cci');
+      ok &= marca(cci, cci.value ? '' : 'Selecione a viatura CCI');
+      f.querySelectorAll('input.tempo').forEach(t => {
+        const bom = !t.value || /^([0-5]\d):([0-5]\d):([0-5]\d)$/.test(t.value);
+        t.classList.toggle('invalid', !bom);
+        if (!bom) ok = false;
+      });
+    });
+    return !!ok;
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    if (!valida()) {
+      status.className = 'erro';
+      status.textContent = 'Corrija os campos destacados. Tempos no formato hh:mm:ss.';
+      return;
+    }
+    const faiscas = [...document.querySelectorAll('.faisca')].map(f => ({
+      nome: f.querySelector('h2').textContent,
+      viaturaId: +f.querySelector('select.cci').value,
+      conceito: f.querySelector('.conceito').value || null,
+      performance: f.querySelector('.performance').value || null,
+      integrantes: [...f.querySelectorAll('input.pessoa')].map(i => ({
+        funcao: i.closest('.campo').querySelector('label').textContent,
+        pessoaId: i.dataset.pessoaId ? +i.dataset.pessoaId : null
+      })),
+      tempos: { t1: f.querySelector('[data-t="1"]').value || null, t2: f.querySelector('[data-t="2"]').value || null, t3: f.querySelector('[data-t="3"]').value || null }
+    }));
+    const registro = {
+      equipe: $('#equipe').value,
+      numero: +$('#numero').value,
+      data: $('#data').value,
+      hora: $('#hora').value,
+      local: $('#local').value.trim(),
+      faiscas,
+      chefe: $('#chefe').value.trim(),
+      textos: {
+        observacoes: $('#t_obs').value.trim(),
+        resumo: $('#t_resumo').value.trim(),
+        consideracoesFinais: $('#t_final').value.trim()
+      }
+    };
+    status.className = 'ok';
+    status.innerHTML = 'Treino validado. Assinaturas ficam para o Autentique; persistência no Neon será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+  });
+
+  $('#cancelar').addEventListener('click', () => {
+    setTimeout(() => {
+      $('#status').className = ''; $('#status').textContent = '';
+      form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+      form.querySelectorAll('.err').forEach(el => el.textContent = '');
+      form.querySelectorAll('input.pessoa').forEach(i => { i.value = ''; i.dataset.pessoaId = ''; });
+      form.querySelectorAll('input.tempo').forEach(i => i.value = '');
+      inicia();
+    }, 0);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerar LRO - SCI NVT</title>
+<meta name="claude:search" content="Gerar LRO: lista de Livros Ata de Chefe de Equipe por ano, mês e equipe, com status Rascunho, Aguardando e Assinado, botões Clonar LRO e Novo LRO.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; --laranja:#e8793a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1100px; }
+  .topo { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  h1 { font-size:1.2rem; margin:0; color:var(--acento2); display:flex; align-items:center; gap:10px; }
+  h1 svg { width:22px; height:22px; color:var(--acento2); }
+  .acoes-topo { display:flex; gap:8px; }
+  button { font:inherit; border:1px solid var(--borda); background:transparent; color:var(--texto); border-radius:8px; padding:9px 14px; cursor:pointer; }
+  button.clonar { background:var(--laranja); border-color:var(--laranja); color:#111; font-weight:700; }
+  button.novo { background:var(--acento); border-color:var(--acento); color:#fff; font-weight:700; }
+  .filtros { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:10px; align-items:center; margin-bottom:12px; }
+  @media (max-width:760px){ .filtros { grid-template-columns:1fr; } }
+  select { width:100%; background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:9px 10px; font:inherit; }
+  .contagem { color:var(--sec); font-size:.8rem; }
+  .lista { display:grid; gap:10px; }
+  .cartao { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px 16px; display:flex; align-items:center; gap:12px; cursor:pointer; }
+  .cartao:hover { border-color:var(--acento); }
+  .cartao .ico { color:var(--acento2); width:18px; height:18px; flex:0 0 18px; }
+  .cartao .corpo { flex:1; min-width:0; }
+  .cartao strong { display:block; font-size:.95rem; }
+  .cartao small { color:var(--sec); font-size:.8rem; }
+  .pill { font-size:.74rem; font-weight:600; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .pill.rascunho { background:rgba(59,130,246,.15); color:var(--acento2); }
+  .pill.aguardando { background:rgba(232,121,58,.15); color:var(--laranja); }
+  .pill.assinado { background:rgba(16,185,129,.15); color:#10b981; }
+  .vazio { color:var(--sec); text-align:center; padding:34px 10px; background:var(--painel); border:1px dashed var(--borda); border-radius:12px; }
+  .aviso { color:var(--sec); font-size:.8rem; margin-top:10px; min-height:1.2em; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topo">
+    <h1>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h10l6 6v12H4zM14 3v6h6M8 13h8M8 17h5"/></svg>
+      LRO - Livro Ata de Chefe de Equipe
+    </h1>
+    <div class="acoes-topo">
+      <button type="button" class="clonar" id="clonar">Clonar LRO</button>
+      <button type="button" class="novo" id="novo">Novo LRO</button>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <select id="ano" aria-label="Ano">
+      <option value="todos">Todos os anos</option><option selected>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option>
+    </select>
+    <select id="mes" aria-label="Mês">
+      <option value="todos">Todos os meses</option><option>Janeiro</option><option>Fevereiro</option><option>Março</option><option>Abril</option><option>Maio</option><option>Junho</option><option>Julho</option><option>Agosto</option><option>Setembro</option><option>Outubro</option><option>Novembro</option><option selected>Dezembro</option>
+    </select>
+    <select id="equipe" aria-label="Equipe">
+      <option>Todas as equipes</option><option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+    </select>
+    <div class="contagem" id="contagem">0 LRO(s)</div>
+  </div>
+
+  <div class="lista" id="lista"></div>
+  <div class="aviso" id="aviso"></div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const ROTULO = { rascunho: 'Rascunho', aguardando: 'Aguardando', assinado: 'Assinado' };
+  const CHAVE = 'sesc/gerar-lro/lista';
+
+  // Lista guardada neste navegador. Cada LRO: { id, equipe, data, criadoPor, criadoEm, status }
+  function carregar() {
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || []; } catch (e) { return []; }
+  }
+  function gravar(lista) {
+    try { localStorage.setItem(CHAVE, JSON.stringify(lista)); } catch (e) {}
+  }
+
+  function filtrados() {
+    const ano = $('ano').value, mes = $('mes').value, eq = $('equipe').value;
+    const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    return carregar().filter(l => {
+      const d = new Date(l.data + 'T12:00:00');
+      if (ano !== 'todos' && String(d.getFullYear()) !== ano) return false;
+      if (mes !== 'todos' && meses[d.getMonth()] !== mes) return false;
+      if (eq !== 'Todas as equipes' && l.equipe !== eq) return false;
+      return true;
+    }).sort((a, b) => b.data.localeCompare(a.data));
+  }
+
+  function fmtData(iso) { return iso ? iso.split('-').reverse().join('/') : ''; }
+
+  function render() {
+    const itens = filtrados();
+    $('contagem').textContent = itens.length + ' LRO(s)';
+    if (!itens.length) {
+      $('lista').innerHTML = '<div class="vazio">Nenhum LRO neste período.</div>';
+      return;
+    }
+    $('lista').innerHTML = itens.map(l => `
+      <div class="cartao" data-id="${l.id}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h10l6 6v12H4zM14 3v6h6M8 13h8M8 17h5"/></svg>
+        <div class="corpo">
+          <strong>LRO - Equipe ${l.equipe}</strong>
+          <small>${fmtData(l.data)} · Criado por ${l.criadoPor} em ${fmtData(l.criadoEm)}</small>
+        </div>
+        <span class="pill ${l.status}">${ROTULO[l.status]}</span>
+      </div>`).join('');
+    $('lista').querySelectorAll('.cartao').forEach(c => c.addEventListener('click', () => {
+      $('aviso').textContent = 'Abrir o LRO da equipe ' + (itens.find(x => x.id === c.dataset.id) || {}).equipe + ' para edição.';
+    }));
+  }
+
+  $('novo').addEventListener('click', () => { location.href = 'lro-ata-chefe.html'; });
+  $('clonar').addEventListener('click', () => {
+    $('aviso').textContent = 'Escolha um LRO da lista para clonar. Ele vira um novo rascunho com a mesma equipe.';
+  });
+  ['ano','mes','equipe'].forEach(id => $(id).addEventListener('change', render));
+
+  render();
+</script>
+</body>
+</html>

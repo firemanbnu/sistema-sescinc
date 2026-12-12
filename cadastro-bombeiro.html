@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bombeiros - SESCINC</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #161d2c;
+    --field: #0c1119;
+    --border: #2a3448;
+    --text: #e6eaf2;
+    --muted: #8a94a8;
+    --accent: #5b8cff;
+    --accent-2: #3d6fe0;
+    --danger: #ff6b6b;
+    --ok: #4cd49a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel);
+    font-weight: 700; font-size: 1.1rem;
+  }
+  main { max-width: 980px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; }
+  #aba-cadastro { order: -1; margin-bottom: 18px; }
+  .abas { order: -2; }
+  form {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px;
+  }
+  h2 {
+    font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent);
+    margin: 24px 0 12px; font-weight: 700;
+  }
+  h2:first-of-type { margin-top: 0; }
+  .grid { display: grid; gap: 14px 16px; grid-template-columns: repeat(12, 1fr); }
+  .col-2 { grid-column: span 2; }
+  .col-3 { grid-column: span 3; }
+  .col-4 { grid-column: span 4; }
+  .col-6 { grid-column: span 6; }
+  .col-8 { grid-column: span 8; }
+  .col-12 { grid-column: span 12; }
+  .foto { grid-row: span 2; }
+  @media (max-width: 760px) {
+    .col-2, .col-3, .col-4, .col-6, .col-8 { grid-column: span 12; }
+    .foto { grid-row: auto; }
+  }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+  label .req { color: var(--danger); }
+  input, select {
+    width: 100%; padding: 10px 12px; background: var(--field); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input[readonly] { color: var(--muted); }
+  input.invalid, select.invalid { border-color: var(--danger); }
+  .hint { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .err { font-size: .72rem; color: var(--danger); margin-top: 4px; min-height: 0; }
+  .foto-box {
+    border: 1px dashed var(--border); border-radius: 10px; min-height: 160px; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+    color: var(--muted); background: var(--field); overflow: hidden; height: 100%;
+  }
+  .foto-box img { width: 100%; height: 100%; object-fit: cover; }
+  .foto-box input { display: none; }
+  .check {
+    display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--field); cursor: pointer; height: 100%;
+  }
+  .check input { width: auto; margin-top: 3px; accent-color: var(--accent); }
+  .check strong { font-size: .92rem; font-weight: 600; }
+  .check small { display: block; color: var(--muted); font-size: .75rem; margin-top: 3px; }
+  .cursos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .cond { display: none; }
+  .cond.show { display: contents; }
+  .actions {
+    display: flex; justify-content: flex-end; gap: 12px; margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .actions .esq { margin-right: auto; }
+  button {
+    padding: 11px 20px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; border: 1px solid var(--border); background: transparent; color: var(--text);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-2); }
+  button.perigo { color: var(--danger); border-color: #5a2a2f; }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .5; cursor: default; }
+  .oculto { display: none !important; }
+  #status { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; font-size: .9rem; }
+  #status.ok { display: block; background: rgba(76,212,154,.12); color: var(--ok); border: 1px solid var(--ok); }
+  #status.erro { display: block; background: rgba(255,107,107,.12); color: var(--danger); border: 1px solid var(--danger); }
+  pre { white-space: pre-wrap; font-size: .8rem; color: var(--muted); }
+
+  /* Lista de bombeiros */
+  .lista { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .lista-topo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .lista-topo input { flex: 1; min-width: 200px; }
+  .lista-topo select { width: auto; min-width: 160px; }
+  .contagem { color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+  .tabela { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: .88rem; }
+  th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; background: var(--panel); }
+  tr:last-child td { border-bottom: 0; }
+  tr.linha { cursor: pointer; }
+  tr.linha:hover td { background: rgba(91,140,255,.08); }
+  tr.linha.ativa td { background: rgba(91,140,255,.16); }
+  .sem { color: var(--muted); font-style: italic; }
+  .modo { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+  .abas { display: flex; gap: 8px; margin-bottom: 14px; }
+  .aba-btn { padding: 9px 18px; border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; color: var(--muted); }
+  .aba-btn.ativa { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  .oculto { display: none !important; }
+  .modo b { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>SESCINC · Aeródromo de Navegantes · Cadastros · Bombeiros</header>
+<main>
+
+<div class="abas">
+  <button type="button" class="aba-btn ativa" data-aba="lista">Cadastrados</button>
+  <button type="button" class="aba-btn" data-aba="cadastro">Cadastrar</button>
+</div>
+<section class="lista" id="aba-lista">
+  <div class="lista-topo">
+    <input id="busca" placeholder="Pesquisar por matrícula, nome, nome de guerra ou cargo">
+    <select id="filtro-equipe">
+      <option value="">Todas as equipes</option>
+      <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+      <option>Ferista</option><option>Embaixador</option>
+    </select>
+    <button type="button" class="primary" id="btn-novo">+ Novo bombeiro</button>
+  </div>
+  <p class="contagem" id="contagem"></p>
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Matrícula</th><th>Nome</th><th>Nome de guerra</th><th>Cargo</th><th>Equipe</th></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+  <p class="contagem" style="margin:10px 0 0">Clique em um bombeiro para editar ou excluir. As alterações valem nesta sessão; a gravação no banco será ligada depois.</p>
+</section>
+
+<section id="aba-cadastro" class="oculto">
+<form id="form" novalidate>
+  <p class="modo" id="modo"></p>
+  <h2>Informações pessoais</h2>
+  <div class="grid">
+    <div class="col-6">
+      <label for="nome">Nome Completo <span class="req">*</span></label>
+      <input id="nome" name="nome" placeholder="Nome completo" required>
+      <div class="err"></div>
+    </div>
+    <div class="col-3">
+      <label for="nomeGuerra">Nome de Guerra <span class="req">*</span></label>
+      <input id="nomeGuerra" name="nomeGuerra" placeholder="Nome de guerra" required>
+      <div class="err"></div>
+    </div>
+    <div class="col-3">
+      <label for="cpf">CPF <span class="req">*</span></label>
+      <input id="cpf" name="cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="14" required>
+      <div class="err"></div>
+    </div>
+
+    <div class="col-3">
+      <label for="sexo">Sexo <span class="req">*</span></label>
+      <select id="sexo" name="sexo" required>
+        <option value="Masculino">Masculino</option>
+        <option value="Feminino">Feminino</option>
+      </select>
+    </div>
+    <div class="col-3">
+      <label for="nascimento">Data de Nascimento <span class="req">*</span></label>
+      <input id="nascimento" name="nascimento" type="date" required>
+      <div class="err"></div>
+    </div>
+    <div class="col-3">
+      <label for="idade">Idade</label>
+      <input id="idade" name="idade" readonly tabindex="-1" placeholder="Automática">
+    </div>
+    <div class="col-3">
+      <label for="sangue">Tipo Sanguíneo <span class="req">*</span></label>
+      <select id="sangue" name="sangue" required>
+        <option value="">Selecione</option>
+        <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+        <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+      </select>
+      <div class="err"></div>
+    </div>
+
+    <div class="col-8">
+      <div class="grid" style="gap:14px 16px">
+        <div class="col-12">
+          <label for="email">E-mail <span class="req">*</span></label>
+          <input id="email" name="email" type="email" placeholder="email@exemplo.com" required>
+          <div class="err"></div>
+        </div>
+        <div class="col-12">
+          <label for="celular">Celular com DDD <span class="req">*</span></label>
+          <input id="celular" name="celular" placeholder="(47) 99999-9999" inputmode="tel" required>
+          <div class="err"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-4 foto">
+      <label>Foto</label>
+      <label class="foto-box" for="foto" id="fotoBox">
+        <span id="fotoTexto">⬆ Foto</span>
+        <input id="foto" type="file" accept="image/*">
+      </label>
+    </div>
+  </div>
+
+  <h2>Dados funcionais</h2>
+  <div class="grid">
+    <div class="col-3">
+      <label for="matricula">Matrícula MMS <span class="req">*</span></label>
+      <input id="matricula" name="matricula" placeholder="MMS" required>
+      <div class="err"></div>
+    </div>
+    <div class="col-4">
+      <label for="cargo">Cargo <span class="req">*</span></label>
+      <select id="cargo" name="cargo" required>
+        <option value="BA-2|Bombeiro de Aeródromo">BA-2 - Bombeiro de Aeródromo</option>
+        <option value="BA-1|Bombeiro de Aeródromo">BA-1 - Bombeiro de Aeródromo</option>
+        <option value="BA-LR|Líder de Resgate">BA-LR - Líder de Resgate</option>
+        <option value="BA-MC|Motorista/Operador de CCI">BA-MC - Motorista/Operador de CCI</option>
+        <option value="BA-CE|Chefe de Equipe">BA-CE - Chefe de Equipe</option>
+        <option value="GS|Gerente de Seção Contra Incêndio">GS - Gerente de Seção Contra Incêndio</option>
+      </select>
+    </div>
+    <div class="col-2">
+      <label for="funcao">Função Abreviada</label>
+      <input id="funcao" name="funcao" readonly tabindex="-1">
+    </div>
+    <div class="col-3">
+      <label for="admissao">Data de Admissão <span class="req">*</span></label>
+      <input id="admissao" name="admissao" type="date" required>
+      <div class="err"></div>
+    </div>
+
+    <div class="col-3">
+      <label for="equipe">Equipe <span class="req">*</span></label>
+      <select id="equipe" name="equipe" required>
+        <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option>
+        <option>Ferista</option><option>Embaixador</option>
+      </select>
+    </div>
+    <div class="col-4">
+      <label for="horario">Horário de Trabalho</label>
+      <input id="horario" name="horario" readonly tabindex="-1">
+    </div>
+    <div class="col-3">
+      <label for="turno">Turno <span class="req">*</span></label>
+      <select id="turno" name="turno" required>
+        <option value="Diurno">Diurno</option>
+        <option value="Noturno">Noturno</option>
+      </select>
+      <div class="hint">Definido automaticamente</div>
+    </div>
+    <div class="col-3">
+      <label for="validade">Validade Credencial</label>
+      <input id="validade" name="validade" type="date">
+      <div class="hint">Quando faltar 6 meses, o chefe e o gerente serão notificados</div>
+    </div>
+
+    <div class="col-6">
+      <label class="check" for="autorizacao">
+        <input type="checkbox" id="autorizacao" name="autorizacao">
+        <div><strong>Solicitar autorização para registros diários</strong>
+        <small>Libera criar/editar, mas nunca excluir. A aprovação será enviada ao BA-CE da equipe escolhida.</small></div>
+      </label>
+    </div>
+    <div class="col-6">
+      <label class="check" for="possuiCnh">
+        <input type="checkbox" id="possuiCnh" name="possuiCnh">
+        <div><strong>Possui CNH</strong>
+        <small>Marque para informar número, categoria e validade da CNH.</small></div>
+      </label>
+    </div>
+    <div class="col-12 cond" id="cnhCampos">
+      <div class="col-4" style="grid-column: span 4">
+        <label for="cnhNumero">Número da CNH <span class="req">*</span></label>
+        <input id="cnhNumero" name="cnhNumero">
+        <div class="err"></div>
+      </div>
+      <div class="col-4" style="grid-column: span 4">
+        <label for="cnhCategoria">Categoria <span class="req">*</span></label>
+        <select id="cnhCategoria" name="cnhCategoria">
+          <option value="">Selecione</option>
+          <option>A</option><option>B</option><option>AB</option><option>C</option><option>D</option><option>E</option>
+        </select>
+        <div class="err"></div>
+      </div>
+      <div class="col-4" style="grid-column: span 4">
+        <label for="cnhValidade">Validade da CNH <span class="req">*</span></label>
+        <input id="cnhValidade" name="cnhValidade" type="date">
+        <div class="err"></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Cursos</h2>
+  <div class="cursos">
+    <label class="check"><input type="checkbox" name="cursos" value="Chefe de Equipe"><div><strong>Curso de Chefe de Equipe</strong></div></label>
+    <label class="check"><input type="checkbox" name="cursos" value="Motorista/Condutor de CCI"><div><strong>Curso de Motorista/Condutor de CCI</strong></div></label>
+    <label class="check"><input type="checkbox" name="cursos" value="Veículo de Emergência (CVE)"><div><strong>Curso de Veículo de Emergência (CVE)</strong></div></label>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="perigo oculto esq" id="excluir">Excluir bombeiro</button>
+    <button type="button" id="cancelar">Cancelar</button>
+    <button type="submit" class="primary" id="salvar">Cadastrar</button>
+  </div>
+  <div id="status"></div>
+</form>
+</section>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const form = $('#form');
+  const fotoInput = $('#foto'); // guardado antes de qualquer limpeza da área da foto
+
+  // Dados dos bombeiros já cadastrados (vindos do vídeo do sistema atual). Editar altera apenas nesta sessão.
+  let bombeiros = [
+    { id: 1, matricula: 'MMS 3847', nome: 'Adailton Araújo de Jesus', nomeGuerra: 'Adailton', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
+    { id: 2, matricula: 'MMS 1306', nome: 'Alan Vieira', nomeGuerra: 'Vieira', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Alfa' },
+    { id: 3, matricula: '', nome: 'Alesson Correa de Souza', nomeGuerra: 'Alesson', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Ferista' },
+    { id: 4, matricula: 'MMS 2669', nome: 'Aline Fabiana Lima', nomeGuerra: 'Aline', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
+    { id: 5, matricula: 'MMS 2609', nome: 'Alison João dos Santos', nomeGuerra: 'Alison', cargo: 'BA-LR|Líder de Resgate', equipe: 'Alfa' },
+    { id: 6, matricula: 'MMS 3608', nome: 'Amilcar Alexandre de Souza Lemos', nomeGuerra: 'Amilcar', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Bravo' },
+    { id: 7, matricula: 'MMS 4179', nome: 'Anderson Oliveira Gustani', nomeGuerra: 'Gustani', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Alfa' },
+    { id: 8, matricula: 'MMS 1710', nome: 'Andrey de Araujo Montanaro', nomeGuerra: 'Montanaro', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Delta' },
+    { id: 9, matricula: 'MMS 1622', nome: 'Ataide Marinho Pereira da Silva', nomeGuerra: 'Ataide', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Delta' },
+    { id: 10, matricula: 'MMS 3150', nome: 'Breno Icaro Oliveira de Souza', nomeGuerra: 'Icaro', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Alfa' },
+    { id: 11, matricula: 'MMS 2604', nome: 'Catia Cirico', nomeGuerra: 'Catia', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Delta' },
+    { id: 12, matricula: 'MMS 1845', nome: 'Clayton de Lima', nomeGuerra: 'Lima', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Bravo' },
+    { id: 13, matricula: 'MMS 2602', nome: 'Clecir de Col', nomeGuerra: 'Clecir', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Alfa' },
+    { id: 14, matricula: 'MMS 2646', nome: 'Douglas Aguir Rosa', nomeGuerra: 'Douglas', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Delta' },
+    { id: 15, matricula: 'MMS 2691', nome: 'Daniel Morais', nomeGuerra: 'Daniel', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Charlie' },
+    { id: 16, matricula: 'MMS 2607', nome: 'Ederson Jose Luz da Silva', nomeGuerra: 'Ederson', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Alfa' },
+    { id: 17, matricula: 'MMS 4256', nome: 'Emanuel Felipe Pacheco', nomeGuerra: 'Pacheco', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Ferista' },
+    { id: 18, matricula: 'MMS 6369', nome: 'Rodiney Eyng', nomeGuerra: 'Eyng', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Alfa' },
+    { id: 19, matricula: 'MMS 2653', nome: 'Fernando Temístocles Cirico', nomeGuerra: 'Fernando', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Delta' },
+    { id: 20, matricula: 'MMS 2714', nome: 'Gilberto Gazzin Pessoa', nomeGuerra: 'Gilberto', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Charlie' },
+    { id: 21, matricula: 'MMS 2666', nome: 'Gabriel Felix dos Santos Lacopo', nomeGuerra: 'Lacopo', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Ferista' },
+    { id: 22, matricula: 'MMS 1070', nome: 'Geovan de Jesus Barreto', nomeGuerra: 'Barreto', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
+    { id: 23, matricula: 'MMS 2818', nome: 'Guilherme Serra Cardias', nomeGuerra: 'Serra', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Delta' },
+    { id: 24, matricula: 'MMS 2625', nome: 'Henrique Jaguszewski', nomeGuerra: 'Henrique', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Bravo' },
+    { id: 25, matricula: 'MMS 1384', nome: 'Hilson de Souza', nomeGuerra: 'Hilson', cargo: 'BA-LR|Líder de Resgate', equipe: 'Charlie' },
+    { id: 26, matricula: 'MMS 4163', nome: 'Thiago Lauriano Ricardo', nomeGuerra: 'Lauriano', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Ferista' },
+    { id: 27, matricula: 'MMS 2655', nome: 'Giovane Manoel Ferreira', nomeGuerra: 'Giovane', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Bravo' },
+    { id: 28, matricula: 'MMS 2663', nome: 'Jorge Ricardo dos Passos Massen', nomeGuerra: 'Massen', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Delta' },
+    { id: 29, matricula: 'MMS 1491', nome: 'Jean Carlos Ferreira', nomeGuerra: 'Jean', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Alfa' },
+    { id: 30, matricula: 'MMS 2643', nome: 'Keoma de Paula Viana', nomeGuerra: 'Viana', cargo: 'BA-CE|Chefe de Equipe', equipe: 'Alfa' },
+    { id: 31, matricula: 'MMS 2681', nome: 'Marcelo de Araújo Roslindo', nomeGuerra: 'Araujo', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Charlie' },
+    { id: 32, matricula: 'MMS 1842', nome: 'Marcelo Rodrigo Vanzella', nomeGuerra: 'Vanzella', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Delta' },
+    { id: 33, matricula: 'MMS 1843', nome: 'Marllon Gonçalves da Silva', nomeGuerra: 'Marllon', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Bravo' },
+    { id: 34, matricula: 'MMS 1166', nome: 'Gustavo Aurelio Costa', nomeGuerra: 'Gustavo', cargo: 'GS|Gerente de Seção Contra Incêndio', equipe: 'Embaixador' },
+    { id: 35, matricula: 'MMS 2679', nome: 'Michael Alexandre de Azevedo', nomeGuerra: 'Alexandre', cargo: 'BA-CE|Chefe de Equipe', equipe: 'Delta' },
+    { id: 36, matricula: 'MMS 3491', nome: 'Palem Goulart Pinheiro', nomeGuerra: 'Palem', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Alfa' },
+    { id: 37, matricula: '', nome: 'Pierre Brand', nomeGuerra: 'Pierre', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
+    { id: 38, matricula: 'MMS 1382', nome: 'Paulo Roberto Pereira do Nascimento', nomeGuerra: 'Nascimento', cargo: 'BA-CE|Chefe de Equipe', equipe: 'Bravo' },
+    { id: 39, matricula: 'MMS 2623', nome: 'Rivilino Toledo', nomeGuerra: 'Rivilino', cargo: 'BA-MC|Motorista/Operador de CCI', equipe: 'Bravo' },
+    { id: 40, matricula: 'MMS 1086', nome: 'Rafael Adalto dos Santos', nomeGuerra: 'Adalto', cargo: 'BA-LR|Líder de Resgate', equipe: 'Delta' },
+    { id: 41, matricula: 'MMS 1720', nome: 'Rafael Theodoro de Souza', nomeGuerra: 'Theodoro', cargo: 'BA-CE|Chefe de Equipe', equipe: 'Charlie' },
+    { id: 42, matricula: 'MMS 1173', nome: 'Robson Lourencio Reis', nomeGuerra: 'Robson', cargo: 'BA-LR|Líder de Resgate', equipe: 'Bravo' },
+    { id: 43, matricula: 'MMS 2611', nome: 'Rodrigo Brustolim Rebello', nomeGuerra: 'Rodrigo', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
+    { id: 44, matricula: 'MMS 3082', nome: 'Stephanie Larissa Alves de Lima', nomeGuerra: 'Stephanie', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Charlie' },
+    { id: 45, matricula: 'MMS 2728', nome: 'Wellington Alves dos Santos', nomeGuerra: 'Alves', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Bravo' },
+    { id: 46, matricula: 'MMS 1839', nome: 'Vinicius Marques de Souza', nomeGuerra: 'Vinicius', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Bravo' },
+    { id: 47, matricula: '', nome: 'Vinicius de Moraes Caminada', nomeGuerra: 'Caminada', cargo: 'BA-2|Bombeiro de Aeródromo', equipe: 'Ferista' }
+  ];
+  let editandoId = null;
+  let proximoId = bombeiros.length + 1;
+
+  // Máscara de CPF
+  $('#cpf').addEventListener('input', e => {
+    let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+    v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    e.target.value = v;
+  });
+
+  // Máscara de celular
+  $('#celular').addEventListener('input', e => {
+    let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+    if (v.length > 6) v = v.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, '($1) $2-$3');
+    else if (v.length > 2) v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+    e.target.value = v;
+  });
+
+  // Idade automática
+  function calcIdade(dataISO) {
+    if (!dataISO) return '';
+    const hoje = new Date(); const n = new Date(dataISO + 'T00:00');
+    let idade = hoje.getFullYear() - n.getFullYear();
+    const m = hoje.getMonth() - n.getMonth();
+    if (m < 0 || (m === 0 && hoje.getDate() < n.getDate())) idade--;
+    return idade >= 0 ? idade : '';
+  }
+  $('#nascimento').addEventListener('change', e => { $('#idade').value = calcIdade(e.target.value); });
+
+  // Função abreviada e horário automáticos
+  function atualizaCargo() {
+    const [sigla] = $('#cargo').value.split('|');
+    $('#funcao').value = sigla;
+  }
+  function atualizaHorario() {
+    $('#horario').value = $('#turno').value === 'Noturno' ? '19:00 às 07:00' : '07:00 às 19:00';
+  }
+  $('#cargo').addEventListener('change', atualizaCargo);
+  $('#turno').addEventListener('change', atualizaHorario);
+  atualizaCargo(); atualizaHorario();
+
+  // Campos da CNH
+  function atualizaCnh() {
+    const on = $('#possuiCnh').checked;
+    $('#cnhCampos').classList.toggle('show', on);
+    ['#cnhNumero', '#cnhCategoria', '#cnhValidade'].forEach(s => $(s).required = on);
+  }
+  $('#possuiCnh').addEventListener('change', atualizaCnh);
+  atualizaCnh();
+
+  // Foto
+  $('#foto').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      $('#fotoBox').innerHTML = '';
+      const img = new Image(); img.src = ev.target.result; $('#fotoBox').appendChild(img);
+      $('#fotoBox').appendChild(fotoInput);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Validação de CPF (dígitos verificadores)
+  function cpfValido(cpf) {
+    const d = cpf.replace(/\D/g, '');
+    if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    const calc = (len) => {
+      let soma = 0;
+      for (let i = 0; i < len; i++) soma += +d[i] * (len + 1 - i);
+      const r = (soma * 10) % 11;
+      return r === 10 ? 0 : r;
+    };
+    return calc(9) === +d[9] && calc(10) === +d[10];
+  }
+
+  function setErro(el, msg) {
+    el.classList.toggle('invalid', !!msg);
+    const err = el.closest('div').querySelector('.err');
+    if (err) err.textContent = msg || '';
+  }
+
+  // Na edição, os dados que não estão no sistema atual (CPF, nascimento etc.) não são exigidos.
+  const CAMPOS_EDICAO = ['nome', 'nomeGuerra', 'matricula', 'cargo', 'equipe', 'turno', 'admissao'];
+
+  function valida(somenteEdicao) {
+    let ok = true;
+    form.querySelectorAll('[required]').forEach(el => {
+      if (somenteEdicao && !CAMPOS_EDICAO.includes(el.id)) { setErro(el, ''); return; }
+      const vazio = !el.value.trim();
+      let msg = vazio ? 'Campo obrigatório' : '';
+      if (!vazio && el.id === 'cpf' && !cpfValido(el.value)) msg = 'CPF inválido';
+      if (!vazio && el.id === 'celular' && el.value.replace(/\D/g, '').length < 10) msg = 'Celular incompleto';
+      if (!vazio && el.id === 'email' && !/^\S+@\S+\.\S+$/.test(el.value)) msg = 'E-mail inválido';
+      if (msg) ok = false;
+      setErro(el, msg);
+    });
+    return ok;
+  }
+
+  // ===== Lista =====
+  function desenharLista() {
+    const q = $('#busca').value.trim().toLowerCase();
+    const eq = $('#filtro-equipe').value;
+    const lista = bombeiros.filter(b =>
+      (!eq || b.equipe === eq) &&
+      (!q || [b.matricula, b.nome, b.nomeGuerra, b.cargo].some(v => (v || '').toLowerCase().includes(q)))
+    ).sort((a, b) => a.nome.localeCompare(b.nome));
+    $('#contagem').textContent = `${lista.length} de ${bombeiros.length} bombeiros`;
+    $('#corpo').innerHTML = lista.length ? lista.map(b => `
+      <tr class="linha ${b.id === editandoId ? 'ativa' : ''}" data-id="${b.id}">
+        <td>${b.matricula || '<span class="sem">sem matrícula</span>'}</td>
+        <td>${b.nome}</td>
+        <td>${b.nomeGuerra}</td>
+        <td>${b.cargo.split('|').join(' - ')}</td>
+        <td>${b.equipe}</td>
+      </tr>`).join('')
+      : '<tr><td colspan="5" class="sem">Nenhum bombeiro encontrado</td></tr>';
+  }
+
+  function preencher(b) {
+    $('#nome').value = b.nome;
+    $('#nomeGuerra').value = b.nomeGuerra;
+    $('#matricula').value = b.matricula;
+    $('#cargo').value = b.cargo;
+    $('#equipe').value = b.equipe;
+    atualizaCargo();
+  }
+
+  function modoEdicao(b) {
+    editandoId = b ? b.id : null;
+    form.reset();
+    atualizaCargo(); atualizaHorario(); atualizaCnh();
+    $('#fotoBox').innerHTML = '<span id="fotoTexto">⬆ Foto</span>';
+    $('#fotoBox').appendChild(fotoInput);
+    form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    form.querySelectorAll('.err').forEach(el => el.textContent = '');
+    $('#status').className = ''; $('#status').textContent = '';
+    if (b) {
+      preencher(b);
+      $('#modo').innerHTML = `Editando: <b>${b.nome}</b>. Campos que não estão no sistema atual (CPF, nascimento etc.) podem ficar em branco.`;
+      $('#salvar').textContent = 'Salvar alterações';
+      $('#excluir').classList.remove('oculto');
+    } else {
+      $('#modo').textContent = 'Novo cadastro';
+      $('#salvar').textContent = 'Cadastrar';
+      $('#excluir').classList.add('oculto');
+    }
+    desenharLista();
+    if (b) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  $('#busca').addEventListener('input', desenharLista);
+  $('#filtro-equipe').addEventListener('change', desenharLista);
+  $('#btn-novo').addEventListener('click', () => abrirCadastro(null));
+  $('#corpo').addEventListener('click', e => {
+    const tr = e.target.closest('tr.linha');
+    if (!tr) return;
+    const b = bombeiros.find(x => String(x.id) === tr.dataset.id);
+    if (b) abrirCadastro(b);
+  });
+
+  // ===== Salvar =====
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const status = $('#status');
+    const edicao = editandoId !== null;
+    if (!valida(edicao)) {
+      status.className = 'erro';
+      status.textContent = 'Preencha os campos obrigatórios destacados.';
+      return;
+    }
+    const cursos = [...form.querySelectorAll('input[name="cursos"]:checked')].map(c => c.value);
+    const dadosLista = {
+      matricula: $('#matricula').value.trim(),
+      nome: $('#nome').value.trim(),
+      nomeGuerra: $('#nomeGuerra').value.trim(),
+      cargo: $('#cargo').value,
+      equipe: $('#equipe').value
+    };
+    if (edicao) {
+      bombeiros = bombeiros.map(b => b.id === editandoId ? { ...b, ...dadosLista } : b);
+    } else {
+      bombeiros.push({ id: proximoId++, ...dadosLista });
+    }
+    const registro = {
+      nome: $('#nome').value.trim(),
+      nomeGuerra: $('#nomeGuerra').value.trim(),
+      cpf: $('#cpf').value,
+      sexo: $('#sexo').value,
+      nascimento: $('#nascimento').value,
+      idade: $('#idade').value,
+      tipoSanguineo: $('#sangue').value,
+      email: $('#email').value.trim(),
+      celular: $('#celular').value,
+      matriculaMMS: $('#matricula').value.trim(),
+      cargo: $('#cargo').value.split('|')[1],
+      funcaoAbreviada: $('#funcao').value,
+      dataAdmissao: $('#admissao').value,
+      equipe: $('#equipe').value,
+      horario: $('#horario').value,
+      turno: $('#turno').value,
+      validadeCredencial: $('#validade').value,
+      solicitaAutorizacaoRegistros: $('#autorizacao').checked,
+      cnh: $('#possuiCnh').checked ? { numero: $('#cnhNumero').value, categoria: $('#cnhCategoria').value, validade: $('#cnhValidade').value } : null,
+      cursos
+    };
+    status.className = 'ok';
+    status.innerHTML = (edicao ? 'Alteração validada nesta sessão.' : 'Cadastro validado nesta sessão.') +
+      ' A gravação no banco será ligada na próxima etapa.<pre>' + JSON.stringify(registro, null, 2) + '</pre>';
+    desenharLista();
+  });
+
+  // ===== Excluir =====
+  $('#excluir').addEventListener('click', () => {
+    const b = bombeiros.find(x => x.id === editandoId);
+    if (!b) return;
+    if (!confirm(`Excluir ${b.nome} da lista? Esta ação não pode ser desfeita nesta sessão.`)) return;
+    bombeiros = bombeiros.filter(x => x.id !== editandoId);
+    modoEdicao(null);
+    mostrarAba('lista');
+    $('#status').className = 'ok';
+    $('#status').textContent = `${b.nome} foi excluído da lista desta sessão.`;
+  });
+
+  // ===== Cancelar =====
+  $('#cancelar').addEventListener('click', () => { modoEdicao(null); mostrarAba('lista'); });
+
+  // ===== Abas: Cadastrados (padrão, aberta ao carregar) e Cadastrar =====
+  // Ao editar um cadastrado, o formulário aparece em cima e a lista continua embaixo (aba Cadastrados).
+  function mostrarAba(nome) {
+    document.querySelectorAll('.aba-btn').forEach(b => b.classList.toggle('ativa', b.dataset.aba === nome));
+    const editando = editandoId !== null;
+    $('#aba-lista').classList.toggle('oculto', nome === 'cadastro' && !editando);
+    $('#aba-cadastro').classList.toggle('oculto', nome === 'lista' && !editando);
+    if (nome === 'lista') desenharLista();
+  }
+  function abrirCadastro(b) {
+    modoEdicao(b);
+    mostrarAba(b ? 'lista' : 'cadastro');
+  }
+  document.querySelectorAll('.aba-btn').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (btn.dataset.aba === 'cadastro') modoEdicao(null);
+      mostrarAba(btn.dataset.aba);
+    }));
+
+  modoEdicao(null);
+  mostrarAba('lista');
+</script>
+</body>
+</html>

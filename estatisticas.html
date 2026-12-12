@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estatísticas - SCI NVT</title>
+<meta name="claude:search" content="Estatísticas: efetivo total e por equipe, ocorrências BONA/REA, férias, certificações, viaturas, substituições e distribuição por cargo.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; --laranja:#e8793a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  h1 { font-size:1.2rem; margin:0 0 14px; color:var(--acento2); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:14px; }
+  .kpi { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .kpi b { font-size:1.5rem; display:block; }
+  .kpi span { color:var(--sec); font-size:.78rem; }
+  .grade { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:800px){ .grade { grid-template-columns:1fr; } }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; }
+  .bloco h2 { font-size:.82rem; text-transform:uppercase; letter-spacing:.06em; color:var(--acento2); margin:0 0 12px; }
+  .vazio { color:var(--sec); font-size:.84rem; padding:12px 0; }
+  .linha { display:flex; justify-content:space-between; font-size:.84rem; padding:6px 0; border-bottom:1px solid var(--borda); }
+  .linha:last-child { border-bottom:0; }
+  .linha span { color:var(--sec); }
+  .barra-linha { margin-bottom:10px; }
+  .barra-linha div { display:flex; justify-content:space-between; font-size:.82rem; margin-bottom:4px; }
+  .barra { height:8px; background:#1b2a40; border-radius:6px; overflow:hidden; }
+  .barra i { display:block; height:100%; width:0; background:var(--acento); border-radius:6px; }
+  .largo { grid-column:1 / -1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Estatísticas</h1>
+  <div class="kpis">
+    <div class="kpi"><b>0</b><span>Efetivo Total · 4 equipes</span></div>
+    <div class="kpi"><b>0</b><span>Ocorrências (mês) · 0 total (BONA/REA)</span></div>
+    <div class="kpi"><b>4</b><span>Em Férias</span></div>
+    <div class="kpi"><b>0</b><span>Certificações</span></div>
+    <div class="kpi"><b>0</b><span>Viaturas CCI</span></div>
+    <div class="kpi"><b>0</b><span>Substituições</span></div>
+  </div>
+
+  <div class="grade">
+    <div class="bloco">
+      <h2>Efetivo por Equipe</h2>
+      <div class="barra-linha"><div>Alfa<span>0</span></div><div class="barra"><i></i></div></div>
+      <div class="barra-linha"><div>Bravo<span>0</span></div><div class="barra"><i></i></div></div>
+      <div class="barra-linha"><div>Charlie<span>0</span></div><div class="barra"><i></i></div></div>
+      <div class="barra-linha"><div>Delta<span>0</span></div><div class="barra"><i></i></div></div>
+    </div>
+
+    <div class="bloco">
+      <h2>Ocorrências: BONA / REA e tipos</h2>
+      <div class="vazio">Nenhuma ocorrência registrada.</div>
+      <h2 style="margin-top:14px">Tipos mais frequentes</h2>
+      <div class="vazio">Nenhum tipo registrado.</div>
+    </div>
+
+    <div class="bloco largo">
+      <h2>Evolução: Ocorrências e Treinamentos</h2>
+      <div class="vazio">Jan/26 a Dez/26: sem registros no período.</div>
+    </div>
+
+    <div class="bloco largo">
+      <h2>Distribuição por Cargo</h2>
+      <div class="linha"><span>BA-CE</span><b>0</b></div>
+      <div class="linha"><span>BA-LR</span><b>0</b></div>
+      <div class="linha"><span>BA-MC</span><b>0</b></div>
+      <div class="linha"><span>BA-2</span><b>0</b></div>
+      <div class="linha"><span>BA-RE</span><b>0</b></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

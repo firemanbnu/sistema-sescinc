@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Permissões - SCI NVT</title>
+<meta name="claude:search" content="Permissões: grade do que cada função e cada usuário pode fazer em cada tela, com Não, Própria equipe e Todas por grupo (GS, BA-CE, BA-LR, BA-MC, BA-RE, BA-2, OC).">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; --ok:#10b981; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.86rem; }
+  main { padding:20px 22px 30px; max-width:1300px; }
+  h1 { font-size:1.2rem; margin:0 0 4px; color:var(--acento2); }
+  .sub { color:var(--sec); font-size:.8rem; margin:0 0 14px; line-height:1.5; }
+  .abas { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .abas button { border:1px solid var(--borda); background:transparent; color:var(--sec); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; font-size:.8rem; }
+  .abas button.ativa { background:rgba(59,130,246,.18); border-color:var(--acento); color:var(--acento2); }
+  .legenda { color:var(--sec); font-size:.78rem; margin:0 0 10px; }
+  .aviso { background:var(--painel); border:1px solid var(--borda); border-radius:10px; padding:10px 12px; color:var(--sec); font-size:.8rem; margin-bottom:12px; line-height:1.5; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:12px; margin-bottom:14px; overflow-x:auto; }
+  .bloco h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; color:var(--acento2); margin:6px 0 10px; }
+  table { width:100%; border-collapse:collapse; min-width:720px; }
+  th, td { padding:6px 6px; border-bottom:1px solid var(--borda); text-align:center; }
+  th { color:var(--sec); font-size:.68rem; font-weight:600; text-transform:uppercase; }
+  td.acao { text-align:left; color:var(--texto); font-weight:500; width:200px; }
+  td.modulo { text-align:left; color:var(--texto); font-weight:600; }
+  td.modulo small { display:block; color:var(--sec); font-weight:400; }
+  .cel { display:inline-block; min-width:92px; padding:5px 6px; border:1px solid var(--borda); border-radius:7px; background:var(--field); color:var(--sec); cursor:pointer; font-size:.74rem; user-select:none; }
+  .cel.T { color:var(--ok); }
+  .cel.E { color:#f59e0b; }
+  .cel.N { color:var(--sec); }
+  .cel.mudou { border-color:var(--acento); box-shadow:0 0 0 1px var(--acento) inset; }
+  .vazio { color:var(--sec); padding:20px 10px; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Permissões</h1>
+  <p class="sub">O que cada função e cada usuário pode fazer em cada tela.</p>
+
+  <div class="aviso">A grade começa com as regras que o sistema já usa hoje. Administrador e Desenvolvedor têm acesso total e não aparecem aqui. Nesta primeira etapa as alterações ficam registradas, mas ainda não mudam o que cada pessoa consegue fazer; nas próximas, as telas e o servidor passam a seguir esta grade.</div>
+
+  <div class="abas">
+    <button type="button" class="ativa" data-aba="funcao">Por função</button>
+    <button type="button" data-aba="usuario">Por usuário</button>
+    <button type="button" data-aba="excecoes">Exceções (4)</button>
+  </div>
+
+  <p class="legenda">Clique numa célula para trocar entre Não, Própria equipe e Todas. Contorno azul = diferente do padrão (regra de hoje).</p>
+
+  <div id="conteudo"></div>
+</main>
+
+<script>
+  const GRUPOS = ['GS','BA-CE','BA-LR','BA-MC','BA-RE','BA-2','OC'];
+  // Códigos: T = Todas, E = Própria equipe, N = Não. Ordem das colunas: GS, BA-CE, BA-LR, BA-MC, BA-RE, BA-2, OC.
+  const SECOES = [
+    { nome: 'Registros diários', modulos: [
+      { m: 'PTR-BA', acoes: [['Ver','TTTTTTT'],['Criar','NTTNNNN'],['Editar','NEENNNN'],['Excluir','NEENNNN'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'LRO', acoes: [['Ver','TTTTTTT'],['Criar','NTTNNNN'],['Editar','NEENNNN'],['Excluir','NEENNNN'],['Finalizar','NEENNNN'],['Arquivar','NNNNNNN'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'Ocorrências do LRO', acoes: [['Ver','TTTTTTT'],['Criar','NTTNNNN'],['Editar','NEENNNN'],['Excluir','NEENNNN']] },
+      { m: 'BONA / REA', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'Inspeções', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE']] },
+      { m: 'Solicitações (inspeções)', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE']] },
+      { m: 'Checklists', acoes: [['Ver','TTTTTTT'],['Editar','TTTTTTT']] }
+    ]},
+    { nome: 'Central do comunicante', modulos: [
+      { m: 'Início de plantão', acoes: [['Ver','TTTTTTT'],['Preencher / salvar','NEENNNE'],['Gerar QR Code da mensagem','NEENNNE']] },
+      { m: 'Fim de plantão', acoes: [['Ver','TTTTTTT'],['Preencher / salvar','NEENNNE'],['Gerar QR Code da mensagem','NEENNNE']] }
+    ]},
+    { nome: 'Escalas e pessoal', modulos: [
+      { m: 'Escala diária', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Imprimir','TTTTTTT']] },
+      { m: 'Escala mensal', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE'],['Imprimir','TTTTTTT']] },
+      { m: 'Substituições e extras', acoes: [['Ver','TTTTTTT'],['Criar','TTTTTTT'],['Aprovar / rejeitar','TNNNNNN']] },
+      { m: 'Férias', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TNNNNNN'],['Aprovar / rejeitar','TNNNNNN'],['Gerar relatório','TNNNNNN']] },
+      { m: 'Funcionários (ficha)', acoes: [['Ver','TTTTTTT'],['Ver dados pessoais','TNNNNNN']] },
+      { m: 'Bombeiros e APOC (cadastro)', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN'],['Registrar desligamento','TNNNNNN'],['Excluir','TNNNNNN']] },
+      { m: 'Certificações', acoes: [['Ver','TEENNNN'],['Abrir documentos do Drive','TEENNNN'],['Informar data do curso','TEENNNN'],['Validade dos documentos','TEENNNN']] }
+    ]},
+    { nome: 'Treinamentos e trocas', modulos: [
+      { m: 'TAF', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'TP/EPR', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'Exercício de Posicionamento', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'Tempo Resposta', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'Trocas de serviço', acoes: [['Ver','TTTTTTT'],['Criar','TTTNNNN'],['Editar','TTTNNNN'],['Excluir','TTTNNNN'],['Enviar para assinatura','TTTNNNN'],['Reenviar avisos','TTTNNNN'],['Cancelar envio','NNNNNNN'],['Arquivar','NNNNNNN'],['Baixar PDF','TTTTTTT']] }
+    ]},
+    { nome: 'Materiais e cadastros', modulos: [
+      { m: 'EPIs', acoes: [['Ver','TTTTTTT'],['Criar','TTTTTTT'],['Editar','TTTTTTT'],['Excluir','TTTTTTT']] },
+      { m: 'Viaturas CCI (panes)', acoes: [['Ver','TTTTTTT'],['Criar','TTTTTTT'],['Editar','TTTTTTT'],['Excluir','TTTTTTT']] },
+      { m: 'Viaturas (cadastro)', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN'],['Excluir','TNNNNNN']] },
+      { m: 'Equipamentos', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN'],['Excluir','TNNNNNN']] },
+      { m: 'Extintores', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN'],['Excluir','TNNNNNN']] },
+      { m: 'Hidrantes', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN'],['Excluir','TNNNNNN']] },
+      { m: 'Agentes extintores', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN'],['Excluir','TNNNNNN']] },
+      { m: 'Relatórios de agentes extintores', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN'],['Finalizar','TNNNNNN'],['Baixar PDF','TTTTTTT']] },
+      { m: 'Documentos (modelos)', acoes: [['Ver','TTTTTTT'],['Criar','TNNNNNN'],['Editar','TNNNNNN']] },
+      { m: 'Ordem de Serviço', acoes: [['Ver','TTTTTTT'],['Criar','TEEEEEE'],['Editar','TEEEEEE'],['Excluir','TEEEEEE'],['Imprimir','TTTTTTT']] }
+    ]},
+    { nome: 'Relatórios e arquivo', modulos: [
+      { m: 'Relatório LRO', acoes: [['Ver','TNNNNNN'],['Baixar PDF','TNNNNNN'],['Imprimir','TNNNNNN']] },
+      { m: 'Relatório BONA / REA', acoes: [['Ver','TNNNNNN'],['Baixar PDF','TNNNNNN'],['Imprimir','TNNNNNN']] },
+      { m: 'Relatório PTR-BA (horas)', acoes: [['Ver','TTTNNNN']] },
+      { m: 'Relatório PTR-BA Registros', acoes: [['Ver','TTTNNNN'],['Baixar PDF','TTTNNNN'],['Imprimir','TTTNNNN']] },
+      { m: 'Relatório TAF', acoes: [['Ver','TNNNNNN'],['Baixar PDF','TNNNNNN'],['Imprimir','TNNNNNN']] },
+      { m: 'Relatório TP/EPR', acoes: [['Ver','TNNNNNN'],['Baixar PDF','TNNNNNN'],['Imprimir','TNNNNNN']] },
+      { m: 'Relatório Posicionamento', acoes: [['Ver','TNNNNNN'],['Baixar PDF','TNNNNNN'],['Imprimir','TNNNNNN']] },
+      { m: 'Relatório Tempo Resposta', acoes: [['Ver','TNNNNNN'],['Baixar PDF','TNNNNNN'],['Imprimir','TNNNNNN']] },
+      { m: 'Relatório de trocas', acoes: [['Ver','TNNNNNN'],['Baixar PDF','TNNNNNN'],['Imprimir','TNNNNNN'],['Só a folha de trocas','TNNNNNN']] },
+      { m: 'Relatório de substituições', acoes: [['Ver','TNNNNNN'],['Imprimir mensal','TNNNNNN'],['Imprimir individual','TNNNNNN']] },
+      { m: 'Arquivo', acoes: [['Ver','TTTNNNN']] },
+      { m: 'Estatísticas', acoes: [['Ver','TTTTTTT']] }
+    ]}
+  ];
+
+  // Cada célula muda na ordem: Não (N) → Própria equipe (E) → Todas (T) → Não
+  const CICLO = ['N','E','T'];
+  const ROTULO = { N: 'Não', E: 'Própria equipe', T: 'Todas' };
+  const PADRAO = {}; // guarda o valor original de cada célula, para marcar o que mudou
+  const estado = {};
+
+  function chave(s, mi, ai, gi) { return `${s}|${mi}|${ai}|${gi}`; }
+
+  function render() {
+    const cont = document.getElementById('conteudo');
+    cont.innerHTML = SECOES.map((sec, s) => `
+      <div class="bloco">
+        <h2>${sec.nome}</h2>
+        <table>
+          <thead><tr><th style="text-align:left">Módulo / Ação</th>${GRUPOS.map(g => `<th>${g}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${sec.modulos.map((mod, mi) => `
+              <tr><td class="modulo" colspan="${GRUPOS.length + 1}">${mod.m}</td></tr>
+              ${mod.acoes.map(([nome, cods], ai) => `
+                <tr>
+                  <td class="acao">${nome}</td>
+                  ${GRUPOS.map((g, gi) => {
+                    const k = chave(s, mi, ai, gi);
+                    const v = estado[k] || cods[gi];
+                    const mudou = v !== cods[gi];
+                    return `<td><span class="cel ${v}${mudou ? ' mudou' : ''}" data-k="${k}" data-orig="${cods[gi]}">${ROTULO[v]}</span></td>`;
+                  }).join('')}
+                </tr>`).join('')}
+            `).join('')}
+          </tbody>
+        </table>
+      </div>`).join('');
+
+    cont.querySelectorAll('.cel').forEach(c => c.addEventListener('click', () => {
+      const atual = estado[c.dataset.k] || c.dataset.orig;
+      const prox = CICLO[(CICLO.indexOf(atual) + 1) % CICLO.length];
+      estado[c.dataset.k] = prox;
+      render();
+    }));
+  }
+
+  document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
+    b.classList.add('ativa');
+    if (b.dataset.aba === 'funcao') { render(); return; }
+    document.getElementById('conteudo').innerHTML = `<div class="bloco vazio">${b.dataset.aba === 'usuario' ? 'Permissões por usuário: nenhum usuário com regra própria.' : 'Exceções: 4 registradas.'}</div>`;
+  }));
+
+  render();
+</script>
+</body>
+</html>

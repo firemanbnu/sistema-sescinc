@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Férias - SCI NVT</title>
+<meta name="claude:search" content="Férias: cadastro manual, aprovações, escala geral e anual, minha equipe, quadro de efetivos e relatório de férias.">
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1200px; }
+  h1 { font-size:1.2rem; margin:0 0 14px; color:var(--acento2); }
+  .abas { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .abas button { border:1px solid var(--borda); background:transparent; color:var(--sec); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; font-size:.8rem; }
+  .abas button.ativa { background:rgba(59,130,246,.18); border-color:var(--acento); color:var(--acento2); }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .vazio { color:var(--sec); text-align:center; padding:28px 10px; }
+  button.primario { background:var(--acento); border:1px solid var(--acento); color:#fff; border-radius:8px; padding:8px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  label { display:block; font-size:.7rem; color:var(--sec); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+  input, select { width:100%; background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font:inherit; }
+  .grade { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px; }
+  @media (max-width:800px){ .grade { grid-template-columns:1fr; } }
+  .aba-conteudo { display:none; } .aba-conteudo.ativa { display:block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ferias</h1>
+  <div class="abas">
+    <button type="button" class="ativa" data-aba="cadastrar">Cadastrar Férias Manual</button>
+    <button type="button" data-aba="bombeiros">Bombeiros</button>
+    <button type="button" data-aba="aprovacoes">Aprovações</button>
+    <button type="button" data-aba="escala-geral">Escala Geral</button>
+    <button type="button" data-aba="escala-anual">Escala Anual</button>
+    <button type="button" data-aba="minha-equipe">Minha Equipe</button>
+    <button type="button" data-aba="quadro">Quadro de Efetivos</button>
+    <button type="button" data-aba="relatorio">Gerar Relatório de Férias</button>
+  </div>
+
+  <section class="aba-conteudo ativa" id="cadastrar">
+    <div class="bloco">
+      <div class="grade">
+        <div><label for="fBombeiro">Bombeiro</label><select id="fBombeiro"><option value="">Selecione</option></select></div>
+        <div><label for="fInicio">Data inicial</label><input id="fInicio" type="date"></div>
+        <div><label for="fFim">Data final</label><input id="fFim" type="date"></div>
+        <div><label for="fObs">Observação</label><input id="fObs"></div>
+      </div>
+      <button type="button" class="primario">Cadastrar férias</button>
+    </div>
+  </section>
+
+  <section class="aba-conteudo" id="bombeiros"><div class="bloco vazio">Lista de bombeiros para férias.</div></section>
+  <section class="aba-conteudo" id="aprovacoes"><div class="bloco vazio">Nenhuma solicitação de férias aguardando aprovação.</div></section>
+  <section class="aba-conteudo" id="escala-geral"><div class="bloco vazio">Escala geral de férias.</div></section>
+  <section class="aba-conteudo" id="escala-anual"><div class="bloco vazio">Escala anual de férias.</div></section>
+  <section class="aba-conteudo" id="minha-equipe"><div class="bloco vazio">Férias da sua equipe.</div></section>
+  <section class="aba-conteudo" id="quadro"><div class="bloco vazio">Quadro de efetivos em férias.</div></section>
+  <section class="aba-conteudo" id="relatorio">
+    <div class="bloco">
+      <div class="grade">
+        <div><label for="rIni">Período inicial</label><input id="rIni" type="date"></div>
+        <div><label for="rFim">Período final</label><input id="rFim" type="date"></div>
+      </div>
+      <button type="button" class="primario">Gerar relatório de férias</button>
+    </div>
+  </section>
+</main>
+<script>
+  document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
+    document.querySelectorAll('.aba-conteudo').forEach(x => x.classList.remove('ativa'));
+    b.classList.add('ativa');
+    document.getElementById(b.dataset.aba).classList.add('ativa');
+  }));
+</script>
+</body>
+</html>
