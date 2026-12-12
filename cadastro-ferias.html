@@ -34,6 +34,7 @@
   button.primario { box-shadow:0 8px 18px rgba(59,130,246,.28); transition:transform .1s, box-shadow .15s; }
   button.primario:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(59,130,246,.38); }
   input:focus, select:focus { outline:none; border-color:var(--acento); box-shadow:0 0 0 3px rgba(59,130,246,.2); }
+  #fObs { color:#39ff14; }
   .selo { display:inline-block; font-size:.7rem; padding:2px 8px; border-radius:999px; background:rgba(59,130,246,.15); color:var(--acento2); margin-left:6px; }
 </style>
 </head>
@@ -45,11 +46,6 @@
   </div>
   <div class="abas">
     <button type="button" class="ativa" data-aba="cadastrar">Cadastrar Férias Manual</button>
-    <button type="button" data-aba="bombeiros">Bombeiros</button>
-    <button type="button" data-aba="aprovacoes">Aprovações</button>
-    <button type="button" data-aba="escala-geral">Escala Geral</button>
-    <button type="button" data-aba="escala-anual">Escala Anual</button>
-    <button type="button" data-aba="minha-equipe">Minha Equipe</button>
     <button type="button" data-aba="quadro">Quadro de Efetivos</button>
     <button type="button" data-aba="relatorio">Gerar Relatório de Férias</button>
   </div>
@@ -73,11 +69,6 @@
     <div class="bloco" id="lista-ferias"></div>
   </section>
 
-  <section class="aba-conteudo" id="bombeiros"><div class="bloco vazio" id="lista-bombeiros">Carregando bombeiros...</div></section>
-  <section class="aba-conteudo" id="aprovacoes"><div class="bloco vazio">Nenhuma solicitação de férias aguardando aprovação.</div></section>
-  <section class="aba-conteudo" id="escala-geral"><div class="bloco vazio">Escala geral de férias.</div></section>
-  <section class="aba-conteudo" id="escala-anual"><div class="bloco vazio">Escala anual de férias.</div></section>
-  <section class="aba-conteudo" id="minha-equipe"><div class="bloco vazio">Férias da sua equipe.</div></section>
   <section class="aba-conteudo" id="quadro"><div class="bloco" id="efetivos"></div></section>
   <section class="aba-conteudo" id="relatorio">
     <div class="bloco">
@@ -132,19 +123,7 @@
         sel.appendChild(o);
       });
     });
-    const bloco = document.getElementById('lista-bombeiros');
-    if (!ordenados.length) { bloco.textContent = 'Nenhum bombeiro cadastrado. Cadastre em Cadastro › Bombeiros.'; return; }
-    bloco.className = 'bloco';
-    bloco.textContent = '';
-    ordenados.forEach(b => {
-      const linha = document.createElement('div');
-      linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
-      linha.textContent = `${b.nome} · ${b.nomeGuerra || ''} · ${(b.cargo || '').split('|').join(' - ')} · ${b.equipe}`;
-      bloco.appendChild(linha);
-    });
-  }).catch(() => {
-    document.getElementById('lista-bombeiros').textContent = 'Não foi possível carregar os bombeiros.';
-  });
+  }).catch(() => {});
 
   let bombeirosCadastrados = [];
   // Quadro de efetivos: bombeiros de cada equipe, com marcação de quem está de férias hoje
@@ -313,7 +292,13 @@
       const sub = f.substituto ? ` · substituto: ${f.substituto.nome}` : '';
       const subSub = f.substitutoDoSubstituto ? ` · substituto do substituto: ${f.substitutoDoSubstituto.nome}` : '';
       const rotulo = f.tipo === 'atestado' ? 'Atestado' : 'Férias';
-      linha.textContent = `${rotulo} · ${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${sub}${subSub}${f.obs ? ' · ' + f.obs : ''}`;
+      linha.textContent = `${rotulo} · ${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${sub}${subSub}`;
+      if (f.obs) {
+        const o = document.createElement('span');
+        o.style.color = '#39ff14';
+        o.textContent = ' · ' + f.obs;
+        linha.appendChild(o);
+      }
       box.appendChild(linha);
     });
   }
