@@ -220,9 +220,12 @@
       const membros = bombeirosCadastrados
         .filter(b => b.equipe === eq)
         .sort((a, b) => ordemCargo(a) - ordemCargo(b) || porNome(a, b));
+      // Ferista que cobre alguém desta equipe (direto ou como substituto do substituto)
       const substituindo = ativas
-        .filter(f => f.substituto && f.substituto.equipe === 'Ferista' && f.equipe === eq)
-        .map(f => bombeirosCadastrados.find(x => String(x.id) === String(f.substituto.id)))
+        .filter(f => f.equipe === eq)
+        .flatMap(f => [f.substituto, f.substitutoDoSubstituto])
+        .filter(p => p && p.equipe === 'Ferista')
+        .map(p => bombeirosCadastrados.find(x => String(x.id) === String(p.id)))
         .filter(Boolean);
       const lista = [...membros, ...doQuadroMes];
       [...substituindo].forEach(b => { if (!lista.includes(b)) lista.push(b); });
