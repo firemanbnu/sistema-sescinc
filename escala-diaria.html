@@ -352,6 +352,11 @@
   async function carregaDoBanco() {
     await dbPronto;
     if (!dbRef) return false;
+    try {
+      const snapF = await dbRef.doc('sesc/ferias').get();
+      const vf = snapF && typeof snapF.data === 'function' ? snapF.data() : (snapF && typeof snapF === 'object' && 'data' in snapF ? snapF.data : snapF);
+      feriasCache = Array.isArray(vf) ? vf : [];
+    } catch (e) {}
     for (const k of Object.keys(CHAVE_DB)) {
       try {
         const snap = await dbRef.doc(CHAVE_DB[k]).get();
@@ -369,6 +374,9 @@
   if (antiga && antiga.mes && !mensais[antiga.mes]) mensais[antiga.mes] = { equipes: antiga.equipes || {} };
   // Lançamentos do dia: [{ id, tipo, data, turno, equipe, saiId, entraId }]
   let ajustes = lerDados('sesc-ajustes', []);
+  // Férias e atestados lançados na Gestão de Efetivo (chave sesc/ferias)
+  let feriasCache = [];
+  function feriasCadastradas() { return feriasCache.length ? feriasCache : lerLocal('sesc-ferias', []); }
 
   const escalaDoMes = ym => mensais[ym] || null;
   const mesDaData = () => (dataSel() || hojeISO()).slice(0, 7);
@@ -625,6 +633,25 @@
       saidas.push({ id: a.saiId, funcao, motivo: a.tipo });
       // Quem entra assume o posto que ficou vago
       if (a.entraId) disponiveis.push({ id: a.entraId, funcao, origem: a.tipo, base: false });
+    });
+    // Férias e atestados da Gestão de Efetivo: o titular sai do posto e o substituto entra automaticamente
+    const dia = dataSel();
+    feriasCadastradas().filter(f => f.inicio <= dia && f.fim >= dia && f.equipe === eq).forEach(f => {
+      const titularId = Number(f.bombeiroId);
+      const motivo = f.tipo === 'atestado' ? 'Atestado' : 'Férias';
+      const i = disponiveis.findIndex(x => x.id === titularId && x.base);
+      if (i < 0) return;
+      const removido = disponiveis.splice(i, 1)[0];
+      saidas.push({ id: titularId, funcao: removido.funcao, motivo });
+      if (!f.substituto) return;
+      const subId = Number(f.substituto.id);
+      // Substituto da mesma equipe deixa o próprio posto; o substituto dele assume esse posto
+      const j = disponiveis.findIndex(x => x.id === subId && x.base);
+      const postoVago = j >= 0 ? disponiveis.splice(j, 1)[0].funcao : null;
+      disponiveis.push({ id: subId, funcao: removido.funcao, origem: `${motivo} (substituição)`, base: false });
+      if (f.substitutoDoSubstituto && postoVago) {
+        disponiveis.push({ id: Number(f.substitutoDoSubstituto.id), funcao: postoVago, origem: 'Substituição (substituto de férias)', base: false });
+      }
     });
     // Quem saiu de um posto mas continua escalado em outro (ex.: substituto da equipe) não é ausente
     const ausentes = saidas.filter(s => !disponiveis.some(d => d.id === s.id));
