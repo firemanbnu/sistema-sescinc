@@ -239,8 +239,8 @@
         const marcas = [];
         if (deFerias.has(id)) marcas.push([tipoAtivo[id] === 'atestado' ? 'de atestado' : 'de férias', '#f59e0b']);
         ativas.forEach(f => {
-          if (f.substituto && String(f.substituto.id) === id) marcas.push([`substituindo ${f.nome}`, '#8fb8ff']);
-          if (f.substitutoDoSubstituto && String(f.substitutoDoSubstituto.id) === id) marcas.push([`substituindo ${f.substituto.nome}`, '#8fb8ff']);
+          if (f.substituto && String(f.substituto.id) === id) marcas.push([`substituindo ${f.nome}`, '#39ff14']);
+          if (f.substitutoDoSubstituto && String(f.substitutoDoSubstituto.id) === id) marcas.push([`substituindo ${f.substituto.nome}`, '#39ff14']);
         });
         marcas.forEach(([texto, c]) => {
           const tag = document.createElement('div');
