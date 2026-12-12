@@ -1,0 +1,13 @@
+{
+  "name": "sistema-sescinc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de gestão operacional SESCINC (aeródromo de Navegantes)",
+  "scripts": {},
+  "dependencies": {
+    "pg": "^8.13.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
