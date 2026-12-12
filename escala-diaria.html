@@ -430,6 +430,17 @@
       const s = pessoa(x.substitutoId);
       if (s && !lista.some(q => q.id == s.id)) lista.push(s);
     });
+    // Férias/atestados da equipe no mês: quem cobre entra na lista (inclusive substituto do substituto, ex.: ferista)
+    const ym = $('#mes').value;
+    if (eq && ym) {
+      const ini = ym + '-01', fim = ym + '-31';
+      feriasCadastradas().filter(f => f.equipe === eq && f.inicio <= fim && f.fim >= ini).forEach(f => {
+        [f.substituto, f.substitutoDoSubstituto].forEach(s => {
+          const p = s && pessoa(s.id);
+          if (p && !lista.some(q => q.id == p.id)) lista.push(p);
+        });
+      });
+    }
     if (idSel && !lista.some(p => p.id == idSel) && pessoa(idSel)) lista.push(pessoa(idSel));
     return '<option value="">— nome —</option>' + lista.map(p =>
       `<option value="${p.id}" ${p.id == idSel ? 'selected' : ''}>${esc(completo ? p.nome : p.nomeGuerra)}</option>`).join('');
