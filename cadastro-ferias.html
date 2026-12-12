@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Férias - SCI NVT</title>
+<title>Gestão de Efetivo - SCI NVT</title>
 <meta name="claude:search" content="Férias: cadastro manual, aprovações, escala geral e anual, minha equipe, quadro de efetivos e relatório de férias.">
 <style>
   :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; }
@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-  <h1>Ferias</h1>
+  <h1>Gestão de Efetivo</h1>
   <div class="abas">
     <button type="button" class="ativa" data-aba="cadastrar">Cadastrar Férias Manual</button>
     <button type="button" data-aba="bombeiros">Bombeiros</button>
@@ -41,9 +41,10 @@
   <section class="aba-conteudo ativa" id="cadastrar">
     <div class="bloco">
       <div class="grade">
+        <div><label for="fTipo">Tipo</label><select id="fTipo"><option value="ferias">Férias</option><option value="atestado">Atestado</option></select></div>
         <div><label for="fBombeiro">Bombeiro</label><select id="fBombeiro"><option value="">Selecione</option></select></div>
         <div><label for="fInicio">Data inicial</label><input id="fInicio" type="date"></div>
-        <div><label for="fFim">Data final (30 dias)</label><input id="fFim" type="date" readonly></div>
+        <div><label for="fFim" id="lbl-fim">Data final (30 dias)</label><input id="fFim" type="date" readonly></div>
         <div><label for="fObs">Observação</label><input id="fObs"></div>
       </div>
       <div class="grade">
@@ -148,6 +149,8 @@
     const hoje = new Date().toISOString().slice(0, 10);
     const ativas = feriasSalvas.filter(f => f.inicio <= hoje && f.fim >= hoje);
     const deFerias = new Set(ativas.map(f => String(f.bombeiroId)));
+    const tipoAtivo = {};
+    ativas.forEach(f => { tipoAtivo[String(f.bombeiroId)] = f.tipo || 'ferias'; });
     const grade = document.createElement('div');
     grade.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;overflow-x:auto';
     [...equipes, ...outras].forEach(eq => {
@@ -171,7 +174,7 @@
         linha.textContent = b.nomeGuerra || b.nome;
         const id = String(b.id);
         const marcas = [];
-        if (deFerias.has(id)) marcas.push(['de férias', '#f59e0b']);
+        if (deFerias.has(id)) marcas.push([tipoAtivo[id] === 'atestado' ? 'de atestado' : 'de férias', '#f59e0b']);
         ativas.forEach(f => {
           if (f.substituto && String(f.substituto.id) === id) marcas.push([`substituindo ${f.nome}`, '#8fb8ff']);
           if (f.substitutoDoSubstituto && String(f.substitutoDoSubstituto.id) === id) marcas.push([`substituindo ${f.substituto.nome}`, '#8fb8ff']);
@@ -211,7 +214,7 @@
     box.textContent = '';
     const titulo = document.createElement('div');
     titulo.style.cssText = 'font-weight:600;margin-bottom:8px';
-    titulo.textContent = `Férias cadastradas (${feriasSalvas.length})`;
+    titulo.textContent = `Lançamentos cadastrados (${feriasSalvas.length})`;
     box.appendChild(titulo);
     if (!feriasSalvas.length) {
       const vazio = document.createElement('div');
@@ -225,7 +228,8 @@
       linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
       const sub = f.substituto ? ` · substituto: ${f.substituto.nome}` : '';
       const subSub = f.substitutoDoSubstituto ? ` · substituto do substituto: ${f.substitutoDoSubstituto.nome}` : '';
-      linha.textContent = `${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${sub}${subSub}${f.obs ? ' · ' + f.obs : ''}`;
+      const rotulo = f.tipo === 'atestado' ? 'Atestado' : 'Férias';
+      linha.textContent = `${rotulo} · ${f.nome} · ${f.equipe} · ${dataBR(f.inicio)} a ${dataBR(f.fim)}${sub}${subSub}${f.obs ? ' · ' + f.obs : ''}`;
       box.appendChild(linha);
     });
   }
@@ -238,6 +242,7 @@
     const obs = document.getElementById('fObs').value.trim();
     if (!sel.value) return erro('Selecione o bombeiro.');
     if (!ini || !fim) return erro('Informe a data inicial e a data final.');
+    if (fim < ini) return erro('A data final não pode ser antes da inicial.');
     if (feriasSalvas.some(f => f.bombeiroId === sel.value && f.inicio <= fim && f.fim >= ini)) {
       return erro('Já existe férias cadastradas para este bombeiro nesse período.');
     }
@@ -254,7 +259,7 @@
     if (subSub && (subSubId === sel.value || subSubId === subId)) return erro('Escolha pessoas diferentes para os substitutos.');
     feriasSalvas.push({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      bombeiroId: sel.value, nome, equipe, inicio: ini, fim, obs, cadastradoEm: new Date().toISOString(),
+      tipo: tipoAtual(), bombeiroId: sel.value, nome, equipe, inicio: ini, fim, obs, cadastradoEm: new Date().toISOString(),
       substituto: sub ? { id: String(sub.id), nome: sub.nome, equipe: sub.equipe } : null,
       substitutoDoSubstituto: subSub ? { id: String(subSub.id), nome: subSub.nome, equipe: subSub.equipe } : null
     });
@@ -265,7 +270,8 @@
       return erro('Não foi possível gravar no banco. Tente de novo.');
     }
     st.className = 'ok';
-    st.textContent = `Férias de ${nome} cadastradas: ${dataBR(ini)} a ${dataBR(fim)} (30 dias).${sub ? ' Substituto: ' + sub.nome + '.' : ''}`;
+    const ehAtestado = tipoAtual() === 'atestado';
+    st.textContent = `${ehAtestado ? 'Atestado' : 'Férias'} de ${nome} cadastrado: ${dataBR(ini)} a ${dataBR(fim)}${ehAtestado ? '' : ' (30 dias)'}.${sub ? ' Substituto: ' + sub.nome + '.' : ''}`;
     sel.value = '';
     document.getElementById('fSubstituto').value = '';
     document.getElementById('fSubSubstituto').value = '';
@@ -280,7 +286,18 @@
     const [a, m, d] = iso.split('-').map(Number);
     return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
   };
+  const tipoAtual = () => document.getElementById('fTipo').value;
+  function atualizaTipo() {
+    const ehFerias = tipoAtual() === 'ferias';
+    const fim = document.getElementById('fFim');
+    fim.readOnly = ehFerias;
+    document.getElementById('lbl-fim').textContent = ehFerias ? 'Data final (30 dias)' : 'Data final';
+    const ini = document.getElementById('fInicio').value;
+    if (ehFerias) fim.value = ini ? somaDias(ini, 29) : fim.value;
+  }
+  document.getElementById('fTipo').addEventListener('change', atualizaTipo);
   document.getElementById('fInicio').addEventListener('input', e => {
+    if (tipoAtual() !== 'ferias') return;
     const ini = e.target.value;
     document.getElementById('fFim').value = ini ? somaDias(ini, 29) : '';
   });
