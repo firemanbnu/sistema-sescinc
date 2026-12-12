@@ -64,14 +64,14 @@
   const RELATORIOS = {
     'lro':                 { titulo: 'Relatório de LRO', sub: AVISO_AUT, colunas: ['#','Data','Plantão','Equipe','Documento','Situação'], equipe: true, periodo: true, acoes: ['Baixar PDF','Imprimir'], aviso: AVISO_PDF },
     'bona':                { titulo: 'Relatório de BONA', sub: AVISO_AUT, tipos: ['BONA','REA'], colunas: ['#','Data','Plantão','Equipe','Documento','Situação'], equipe: true, periodo: true, acoes: ['Baixar PDF','Imprimir'], aviso: AVISO_PDF },
-    'ptr-ba':              { titulo: 'PTR-BA', sub: 'Desenvolvido por Guilherme Serra Cardias, Vitor Serra Cardias e Michael Alexandre de Azevedo.', colunas: ['Data','Plantão','Equipe','Horas'], equipe: true, periodo: false, acoes: ['Imprimir'] },
+    'ptr-ba':              { titulo: 'PTR-BA', sub: 'Desenvolvido por Michael Alexandre de Azevedo.', colunas: ['Data','Plantão','Equipe','Horas'], equipe: true, periodo: false, acoes: ['Imprimir'] },
     'ptr-ba-registros':    { titulo: 'Relatório de PTR-BA', sub: AVISO_AUT, colunas: ['#','Data','Plantão','Equipe','Documento','Situação'], equipe: true, periodo: true, acoes: ['Baixar PDF','Imprimir'], aviso: AVISO_PDF + ' No PTR-BA entra a 1ª página de cada um.' },
     'taf':                 { titulo: 'Relatório de TAF', sub: AVISO_AUT, colunas: ['#','Data','Plantão','Equipe','Documento','Situação'], equipe: true, periodo: true, acoes: ['Baixar PDF','Imprimir'], aviso: AVISO_PDF },
     'tp-epr':              { titulo: 'Relatório de TP/EPR', sub: AVISO_AUT, colunas: ['#','Data','Plantão','Equipe','Documento','Situação'], equipe: true, periodo: true, acoes: ['Baixar PDF','Imprimir'], aviso: AVISO_PDF },
     'posicionamento':      { titulo: 'Relatório de Posicionamento', sub: AVISO_AUT, colunas: ['#','Data','Plantão','Equipe','Documento','Situação'], equipe: true, periodo: true, acoes: ['Baixar PDF','Imprimir'], aviso: AVISO_PDF },
     'tempo-resposta':      { titulo: 'Relatório de Tempo Resposta', sub: AVISO_AUT, colunas: ['#','Data','Plantão','Equipe','Documento','Situação'], equipe: true, periodo: true, acoes: ['Baixar PDF','Imprimir'], aviso: AVISO_PDF },
     'trocas':              { titulo: 'Relatório de Trocas de serviço', sub: AVISO_AUT, colunas: ['#','Data','Documento','Situação'], equipe: false, periodo: true, acoes: ['Baixar PDF','Imprimir','Só a folha de trocas'], aviso: 'Só os documentos assinados por todos entram no PDF, e a folha de trocas vai por último. "Aguardando" e "Não enviado" ficam só na lista.' },
-    'substituicoes':       { titulo: 'Substituições', sub: 'Desenvolvido por Guilherme Serra Cardias, Vitor Serra Cardias e Michael Alexandre de Azevedo.', colunas: ['Data','Substituído','Substituto','Função','Motivo'], equipe: true, periodo: false, acoes: ['Imprimir mensal','Imprimir individual'] }
+    'substituicoes':       { titulo: 'Substituições', sub: 'Desenvolvido por Michael Alexandre de Azevedo.', colunas: ['Data','Substituído','Substituto','Função','Motivo'], equipe: true, periodo: false, acoes: ['Imprimir mensal','Imprimir individual'] }
   };
 
   const params = new URLSearchParams(location.search);
