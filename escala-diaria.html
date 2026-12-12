@@ -300,7 +300,8 @@
   let dbRef = null;
   const dbPronto = (async () => {
     // Espera a conexão com o banco ficar pronta (até 10 s)
-    for (let i = 0; i < 100 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+    // Dentro do quadro (iframe) não há window.claude: não espera, usa a ponte do hub na hora
+    for (let i = 0; i < 100 && window.parent === window && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
     try { dbRef = window.claude && window.claude.use ? ((await window.claude.use('db')) || null) : null; } catch (e) { dbRef = null; }
     if (!dbRef && window.parent !== window) dbRef = ponteDoHub();
     return dbRef;
@@ -314,25 +315,27 @@
   }
   async function carregaDoBanco() {
     await dbPronto;
-    if (!dbRef) { montaListaBombeiros(lerLocal('sesc-bombeiros', null)); return false; }
-    try {
-      const snapB = await dbRef.doc('sesc/bombeiros').get();
-      const vb = snapB && typeof snapB.data === 'function' ? snapB.data() : (snapB && typeof snapB === 'object' && 'data' in snapB ? snapB.data : snapB);
-      montaListaBombeiros(vb);
-    } catch (e) {}
-    try {
-      const snapF = await dbRef.doc('sesc/ferias').get();
-      const vf = snapF && typeof snapF.data === 'function' ? snapF.data() : (snapF && typeof snapF === 'object' && 'data' in snapF ? snapF.data : snapF);
-      feriasCache = Array.isArray(vf) ? vf : [];
-    } catch (e) {}
-    for (const k of Object.keys(CHAVE_DB)) {
-      try {
-        const snap = await dbRef.doc(CHAVE_DB[k]).get();
-        const v = snap && typeof snap.data === 'function' ? snap.data() : (snap && typeof snap === 'object' && 'data' in snap ? snap.data : snap);
-        if (v !== undefined && v !== null) cache[k] = v;
-        else if (lerLocal(k, null) !== null) await dbRef.doc(CHAVE_DB[k]).set(lerLocal(k, null)); // leva o que está só no navegador
-      } catch (e) {}
+    if (!dbRef) { montaListaBombeiros(lerLocal('sesc-bombeiros-escala', null) || lerLocal('sesc-bombeiros', null)); return false; }
+    const valorDe = snap => snap && typeof snap.data === 'function' ? snap.data() : (snap && typeof snap === 'object' && 'data' in snap ? snap.data : snap);
+    // Todas as leituras saem juntas (uma ida e volta, não uma depois da outra)
+    const [rB, rF, ...rK] = await Promise.all([
+      dbRef.doc('sesc/bombeiros').get().then(valorDe).catch(() => undefined),
+      dbRef.doc('sesc/ferias').get().then(valorDe).catch(() => undefined),
+      ...Object.keys(CHAVE_DB).map(k => dbRef.doc(CHAVE_DB[k]).get().then(valorDe).catch(() => undefined))
+    ]);
+    if (Array.isArray(rB) && rB.length) {
+      montaListaBombeiros(rB);
+      try { localStorage.setItem('sesc-bombeiros-escala', JSON.stringify(rB)); } catch (e) {}
     }
+    if (Array.isArray(rF)) feriasCache = rF;
+    const chaves = Object.keys(CHAVE_DB);
+    const gravacoes = [];
+    chaves.forEach((k, i) => {
+      const v = rK[i];
+      if (v !== undefined && v !== null) cache[k] = v;
+      else if (lerLocal(k, null) !== null) gravacoes.push(dbRef.doc(CHAVE_DB[k]).set(lerLocal(k, null)).catch(() => {})); // leva o que está só no navegador
+    });
+    Promise.all(gravacoes); // não bloqueia a tela
     return true;
   }
 
@@ -828,8 +831,8 @@
 
   // ===== Inicialização =====
   async function iniciar() {
-    // Primeiro carrega a lista de bombeiros, para a tela não montar com a lista vazia
-    await carregaDoBanco();
+    // Monta a tela já com a última lista conhecida; depois o banco atualiza
+    montaListaBombeiros(lerLocal('sesc-bombeiros-escala', null));
     $('#data').value = hojeISO();
     montaMensal();
     montaGuarnicoes();
@@ -838,7 +841,7 @@
     $('#turno').value = turnoPadrao(MINHA_EQUIPE);
     $('#turno').dispatchEvent(new Event('change'));
     mostraAba('diaria');
-    sincroniza();
+    sincroniza(); // carrega do banco e atualiza a tela
   }
   iniciar();
   window.addEventListener('focus', () => carregaDoBanco().then(sincroniza));
