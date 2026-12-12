@@ -61,7 +61,7 @@
   <section class="aba-conteudo" id="escala-geral"><div class="bloco vazio">Escala geral de férias.</div></section>
   <section class="aba-conteudo" id="escala-anual"><div class="bloco vazio">Escala anual de férias.</div></section>
   <section class="aba-conteudo" id="minha-equipe"><div class="bloco vazio">Férias da sua equipe.</div></section>
-  <section class="aba-conteudo" id="quadro"><div class="bloco vazio">Quadro de efetivos em férias.</div></section>
+  <section class="aba-conteudo" id="quadro"><div class="bloco" id="efetivos"></div></section>
   <section class="aba-conteudo" id="relatorio">
     <div class="bloco">
       <div class="grade">
@@ -103,6 +103,7 @@
   lerBombeiros().then(lista => {
     const ordenados = (Array.isArray(lista) ? lista : []).slice().sort((a, b) => a.nome.localeCompare(b.nome));
     bombeirosCadastrados = ordenados;
+    renderQuadro();
     ['fBombeiro', 'fSubstituto', 'fSubSubstituto'].forEach(id => {
       const sel = document.getElementById(id);
       ordenados.forEach(b => {
@@ -129,6 +130,45 @@
   });
 
   let bombeirosCadastrados = [];
+  // Quadro de efetivos: bombeiros de cada equipe, com marcação de quem está de férias hoje
+  function renderQuadro() {
+    const box = document.getElementById('efetivos');
+    if (!box) return;
+    box.textContent = '';
+    if (!bombeirosCadastrados.length) {
+      box.textContent = 'Nenhum bombeiro cadastrado. Cadastre em Cadastro › Bombeiros.';
+      return;
+    }
+    const hoje = new Date().toISOString().slice(0, 10);
+    const emFerias = new Set(feriasSalvas.filter(f => f.inicio <= hoje && f.fim >= hoje).map(f => String(f.bombeiroId)));
+    const equipes = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Ferista'];
+    const outras = [...new Set(bombeirosCadastrados.map(b => b.equipe).filter(e => !equipes.includes(e)))];
+    const resumo = document.createElement('div');
+    resumo.style.cssText = 'color:var(--sec);margin-bottom:6px';
+    resumo.textContent = `Total: ${bombeirosCadastrados.length} bombeiros`;
+    box.appendChild(resumo);
+    [...equipes, ...outras].forEach(eq => {
+      const membros = bombeirosCadastrados.filter(b => b.equipe === eq).sort((a, b) => a.nome.localeCompare(b.nome));
+      const titulo = document.createElement('div');
+      titulo.style.cssText = 'font-weight:600;margin:14px 0 6px';
+      titulo.textContent = `${eq} (${membros.length})`;
+      box.appendChild(titulo);
+      if (!membros.length) {
+        const v = document.createElement('div');
+        v.className = 'vazio';
+        v.textContent = 'Nenhum bombeiro nesta equipe.';
+        box.appendChild(v);
+        return;
+      }
+      membros.forEach(b => {
+        const linha = document.createElement('div');
+        linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
+        const ferias = emFerias.has(String(b.id)) ? ' · em férias' : '';
+        linha.textContent = `${b.nome} · ${b.nomeGuerra || ''} · ${(b.cargo || '').split('|').join(' - ')}${ferias}`;
+        box.appendChild(linha);
+      });
+    });
+  }
   // Substituto da mesma equipe do bombeiro de férias precisa de um substituto próprio
   function atualizaSubSubstituto() {
     const titular = bombeirosCadastrados.find(b => String(b.id) === document.getElementById('fBombeiro').value);
@@ -235,7 +275,7 @@
     const ini = e.target.value;
     document.getElementById('fFim').value = ini ? somaDias(ini, 29) : '';
   });
-  lerFerias().then(l => { feriasSalvas = l; desenharFerias(); }).catch(() => desenharFerias());
+  lerFerias().then(l => { feriasSalvas = l; desenharFerias(); renderQuadro(); }).catch(() => desenharFerias());
 
   document.querySelectorAll('.abas button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.abas button').forEach(x => x.classList.remove('ativa'));
