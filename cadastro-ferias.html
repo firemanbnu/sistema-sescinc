@@ -254,6 +254,16 @@
     });
     box.appendChild(grade);
   }
+  // Substituto da mesma equipe do bombeiro de férias precisa de um substituto próprio
+  function atualizaSubSubstituto() {
+    const titular = bombeirosCadastrados.find(b => String(b.id) === document.getElementById('fBombeiro').value);
+    const sub = bombeirosCadastrados.find(b => String(b.id) === document.getElementById('fSubstituto').value);
+    const mesmaEquipe = !!titular && !!sub && titular.equipe === sub.equipe;
+    document.getElementById('bloco-subsubstituto').style.display = mesmaEquipe ? '' : 'none';
+    if (!mesmaEquipe) document.getElementById('fSubSubstituto').value = '';
+  }
+  ['fBombeiro', 'fSubstituto'].forEach(id => document.getElementById(id).addEventListener('change', atualizaSubSubstituto));
+
   // Férias cadastradas (chave sesc/ferias). Fora do quadro, usa o navegador como reserva.
   const CHAVE_FERIAS = 'sesc/ferias';
   let feriasSalvas = [];
