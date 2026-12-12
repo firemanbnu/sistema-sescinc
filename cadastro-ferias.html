@@ -160,7 +160,12 @@
       titulo.style.cssText = 'font-weight:600;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--borda)';
       titulo.textContent = `${eq} (${membros.length})`;
       coluna.appendChild(titulo);
-      membros.forEach(b => {
+      // Ferista que está substituindo alguém desta equipe aparece também na lista da equipe
+      const feristasSubstituindo = ativas
+        .filter(f => f.substituto && f.substituto.equipe === 'Ferista' && f.equipe === eq)
+        .map(f => bombeirosCadastrados.find(x => String(x.id) === String(f.substituto.id)))
+        .filter(Boolean);
+      [...membros, ...feristasSubstituindo.filter(x => !membros.includes(x))].forEach(b => {
         const linha = document.createElement('div');
         linha.style.cssText = 'padding:4px 2px';
         linha.textContent = b.nomeGuerra || b.nome;
