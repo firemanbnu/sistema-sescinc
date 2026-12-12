@@ -139,46 +139,34 @@
       box.textContent = 'Nenhum bombeiro cadastrado. Cadastre em Cadastro › Bombeiros.';
       return;
     }
-    const hoje = new Date().toISOString().slice(0, 10);
-    const emFerias = new Set(feriasSalvas.filter(f => f.inicio <= hoje && f.fim >= hoje).map(f => String(f.bombeiroId)));
+    // Ordem dentro da equipe: BACE, BALR, BAMC e depois os demais (pela ordem de cargo)
+    const codigo = b => (b.cargo || '').split('|')[0].replace(/[^A-Za-z]/g, '').toUpperCase();
+    const ordem = { BACE: 0, BALR: 1, BAMC: 2 };
+    const ordemCargo = b => (codigo(b) in ordem ? ordem[codigo(b)] : 3);
     const equipes = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Ferista'];
     const outras = [...new Set(bombeirosCadastrados.map(b => b.equipe).filter(e => !equipes.includes(e)))];
-    const resumo = document.createElement('div');
-    resumo.style.cssText = 'color:var(--sec);margin-bottom:6px';
-    resumo.textContent = `Total: ${bombeirosCadastrados.length} bombeiros`;
-    box.appendChild(resumo);
+    const grade = document.createElement('div');
+    grade.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;overflow-x:auto';
     [...equipes, ...outras].forEach(eq => {
-      const membros = bombeirosCadastrados.filter(b => b.equipe === eq).sort((a, b) => a.nome.localeCompare(b.nome));
+      const membros = bombeirosCadastrados
+        .filter(b => b.equipe === eq)
+        .sort((a, b) => ordemCargo(a) - ordemCargo(b) || (a.nomeGuerra || '').localeCompare(b.nomeGuerra || ''));
+      const coluna = document.createElement('div');
+      coluna.style.cssText = 'background:var(--field);border:1px solid var(--borda);border-radius:10px;padding:10px';
       const titulo = document.createElement('div');
-      titulo.style.cssText = 'font-weight:600;margin:14px 0 6px';
+      titulo.style.cssText = 'font-weight:600;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--borda)';
       titulo.textContent = `${eq} (${membros.length})`;
-      box.appendChild(titulo);
-      if (!membros.length) {
-        const v = document.createElement('div');
-        v.className = 'vazio';
-        v.textContent = 'Nenhum bombeiro nesta equipe.';
-        box.appendChild(v);
-        return;
-      }
+      coluna.appendChild(titulo);
       membros.forEach(b => {
-        const linha = document.createElement('div');
-        linha.style.cssText = 'padding:8px 4px;border-bottom:1px solid var(--borda)';
-        const ferias = emFerias.has(String(b.id)) ? ' · em férias' : '';
-        linha.textContent = `${b.nome} · ${b.nomeGuerra || ''} · ${(b.cargo || '').split('|').join(' - ')}${ferias}`;
-        box.appendChild(linha);
+        const nome = document.createElement('div');
+        nome.style.cssText = 'padding:4px 2px';
+        nome.textContent = b.nomeGuerra || b.nome;
+        coluna.appendChild(nome);
       });
+      grade.appendChild(coluna);
     });
+    box.appendChild(grade);
   }
-  // Substituto da mesma equipe do bombeiro de férias precisa de um substituto próprio
-  function atualizaSubSubstituto() {
-    const titular = bombeirosCadastrados.find(b => String(b.id) === document.getElementById('fBombeiro').value);
-    const sub = bombeirosCadastrados.find(b => String(b.id) === document.getElementById('fSubstituto').value);
-    const mesmaEquipe = !!titular && !!sub && titular.equipe === sub.equipe;
-    document.getElementById('bloco-subsubstituto').style.display = mesmaEquipe ? '' : 'none';
-    if (!mesmaEquipe) document.getElementById('fSubSubstituto').value = '';
-  }
-  ['fBombeiro', 'fSubstituto'].forEach(id => document.getElementById(id).addEventListener('change', atualizaSubSubstituto));
-
   // Férias cadastradas (chave sesc/ferias). Fora do quadro, usa o navegador como reserva.
   const CHAVE_FERIAS = 'sesc/ferias';
   let feriasSalvas = [];
