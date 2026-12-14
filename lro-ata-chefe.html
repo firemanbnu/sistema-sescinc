@@ -34,6 +34,7 @@
   .linha { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) auto;
            align-items: end; margin-bottom: 8px; }
   .linha.largo { grid-template-columns: 110px 170px 1fr auto; }
+  .linha.instr { grid-template-columns: 90px 1fr auto; }
   button { background: var(--borda); color: var(--texto); border: 0; border-radius: 6px;
            padding: 9px 14px; font: inherit; cursor: pointer; }
   button:hover { filter: brightness(1.15); }
@@ -45,7 +46,7 @@
   #msg.ok { display: block; background: #12261a; color: var(--ok); border: 1px solid var(--ok); }
   #msg.erro { display: block; background: #2a1517; color: var(--erro); border: 1px solid var(--erro); }
   @media (max-width: 640px) {
-    .linha, .linha.largo { grid-template-columns: 1fr; }
+    .linha, .linha.largo, .linha.instr { grid-template-columns: 1fr; }
     main { padding: 10px; }
   }
 </style>
@@ -225,9 +226,8 @@
   // Modelos de linha para as listas dinâmicas
   const modelos = {
     instrucoes: () => `
-      <div class="linha largo">
+      <div class="linha instr">
         <input type="text" placeholder="Hora" class="hora" maxlength="5" inputmode="numeric">
-        <input type="text" placeholder="Nº" class="num">
         <input type="text" placeholder="Assunto">
         <button type="button" class="btn-rem">Remover</button>
       </div>`,
@@ -467,8 +467,7 @@ const PESSOAS = [
         const linha = lista.lastElementChild;
         const m = /^(\d+)\.\s*(.*)$/.exec(ins.assunto || '');
         linha.querySelector('.hora').value = ins.horaInicio || '';
-        linha.querySelector('.num').value = m ? m[1] : '';
-        linha.querySelectorAll('input')[2].value = m ? m[2] : (ins.assunto || '');
+        linha.querySelectorAll('input')[1].value = m ? m[2] : (ins.assunto || '');
       });
     }
     aviso.className = 'ok';

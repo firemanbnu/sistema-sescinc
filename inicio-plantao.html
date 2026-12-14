@@ -23,9 +23,13 @@
   @media (max-width: 1000px) { .colunas, .cabecalho { grid-template-columns: 1fr; } }
   .bloco { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
   .bloco h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--acento2); margin: 0 0 12px; }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, max-content)); justify-content: start; gap: 8px 12px; }
+  .grid input, .grid select { width: 150px; }
+  .grid .estado button { padding: 6px 8px; font-size: .74rem; white-space: nowrap; }
+  .grid.instal { grid-template-columns: repeat(4, 150px); }
+  .grid.instal input, .grid.instal select { width: 100%; }
   .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
-  @media (max-width: 1000px) { .grid, .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .grid, .grid2, .grid.instal { grid-template-columns: 1fr; } }
   label { display: block; font-size: .7rem; color: var(--sec); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
   input, select, textarea { width: 100%; background: var(--field); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; font: inherit; }
   textarea { min-height: 150px; resize: vertical; }
@@ -43,7 +47,10 @@
   .viatura h3 { margin: 0 0 10px; font-size: .9rem; }
   .viatura .cci { margin-bottom: 10px; }
   .viatura .equipagem { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin-bottom: 10px; }
-  .viatura .medidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .viatura .medidas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .viatura .medidas > div:last-child { grid-column: 1 / -1; }
+  .viatura .medidas input { width: 100%; }
+  .viatura .medidas .estado button { padding: 6px 8px; font-size: .74rem; }
   .grade-viaturas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 1000px) { .grade-viaturas { grid-template-columns: 1fr; } }
   .aba { display: flex; gap: 6px; margin-bottom: 10px; }
@@ -120,11 +127,11 @@
 
       <div class="bloco">
         <h2>Instalações</h2>
-        <div class="grid">
+        <div class="grid instal">
           <div><label>Caixa d'água interna</label><div class="estado" data-chave="caixaInterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
           <div><label>Caixa d'água externa</label><div class="estado" data-chave="caixaExterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
-          <div><label>Hidrômetro do reúso (m³)</label><input id="hidrometro" type="number"></div>
           <div><label>Situação do hidrômetro</label><div class="estado" data-chave="situacaoHidro"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div><textarea class="desc-alt" placeholder="Descreva a alteração" style="display:none"></textarea></div>
+          <div><label>Hidrômetro do reúso (m³)</label><input id="hidrometro" type="number"></div>
         </div>
       </div>
 
