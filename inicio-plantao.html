@@ -90,16 +90,16 @@
           <div><label>Ramal da TWR</label><input id="ramalTwr" placeholder="9247 / 9248"></div>
           <div><label>Testes de rádio e hotline</label><div class="estado" data-chave="radioHotline"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
           <div><label>Cabeceira</label><select id="cabeceira"><option>Selecione</option><option>08</option><option>26</option></select></div>
-          <div><label>Ramal de hotline e rádio operacional</label><input id="hotline" placeholder="96i20"></div>
+          <div><label>Ramal de hotline e rádio operacional</label><div class="estado" data-chave="hotlineRadio"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
         </div>
-        <div class="grid" style="margin-top:12px">
+        <div class="grid" id="gridPessoas" style="margin-top:12px">
           <div><label>APOC</label><select class="lista-nomes" id="apoc"></select></div>
           <div><label>SPO</label><select class="lista-nomes" id="spo"></select></div>
           <div><label>Supervisão</label><input id="supervisao" placeholder="Nome da pessoa"></div>
           <div><label>PCM</label><input id="pcm" placeholder="Nome da pessoa"></div>
-          <div><label>Fiscal 1</label><select class="lista-nomes" id="fiscal1"></select></div>
-          <div><label>Fiscal 2</label><select class="lista-nomes" id="fiscal2"></select></div>
+          <div><label>Fiscal</label><select class="lista-nomes fiscal" id="fiscal1"></select></div>
         </div>
+        <button type="button" class="pequeno" id="addFiscal" style="margin-top:10px">Adicionar fiscal</button>
       </div>
 
       <div class="bloco">
@@ -124,7 +124,7 @@
           <div><label>Caixa d'água interna</label><div class="estado" data-chave="caixaInterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
           <div><label>Caixa d'água externa</label><div class="estado" data-chave="caixaExterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
           <div><label>Hidrômetro do reúso (m³)</label><input id="hidrometro" type="number"></div>
-          <div><label>Situação do hidrômetro</label><input id="situacaoHidro"></div>
+          <div><label>Situação do hidrômetro</label><div class="estado" data-chave="situacaoHidro"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div><textarea class="desc-alt" placeholder="Descreva a alteração" style="display:none"></textarea></div>
         </div>
       </div>
 
@@ -132,7 +132,7 @@
         <h2>Efetivo</h2>
         <p class="sub" style="margin-bottom:10px">Um por linha. Férias vêm da tela Férias, extras das Substituições aprovadas e trocas das Trocas de serviço assinadas; ajuste se precisar.</p>
         <div class="aba" id="abasEfetivo"></div>
-        <div class="lista-ef" id="listaEfetivo">Nenhum registro.</div>
+        <textarea id="efetivoLista" rows="6" placeholder="Um por linha"></textarea>
       </div>
 
       <div class="bloco">
@@ -164,10 +164,10 @@
   const BOMBEIROS = ['Adailton','Adalto','Alesson','Alexandre','Aline','Alison','Alves','Amilcar','Araujo','Ataide','Barreto','Caminada','Catia','Clecir','Daniel','Douglas','Ederson','Eyng','Fernando','Gilberto','Giovane','Gustani','Gustavo','Henrique','Hilson','Icaro','Jean','Lacopo','Lauriano','Lima','Marllon','Massen','Montanaro','Nascimento','Pacheco','Palem','Pierre','Pimentel','Rivilino','Robson','Rodrigo','Serra','Stephanie','Theodoro','Vanzella','Viana','Vieira','Vinicius'];
   const APOC = ['Anderson','Carina','Cassia','Cintia','Clara','Eduardo','Enderson','Everton','Gabriel','Gabriel Silva','Gabriela','Gesser','Jefferson','Jessica','Joelson','Jonathan','Juliano','Luciara','Neto','Padilha','Paulo','Priscila','Rinaldo','Rodrigo','Rodrigo Maria','Rogério','Rosineide','Scailer'];
   const VIATURAS = [
-    { nome: 'FAÍSCA 02', cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-CE','BA-MC','BA-2','BA-2'] },
-    { nome: 'FAÍSCA 03', cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-MC','BA-2','BA-2'] },
-    { nome: 'FAÍSCA RT', cci: ['CCI 333','CCI 320','CCI 319'], equipe: [] },
-    { nome: 'CRS', cci: [], equipe: ['BA-LR','BA-MC','BA-RE','BA-RE'] }
+    { nome: 'FAÍSCA 02', n2: true, cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-CE','BA-MC','BA-2'] },
+    { nome: 'FAÍSCA 03', n2: true, cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-MC','BA-2','BA-2'] },
+    { nome: 'FAÍSCA RT', n2: true, cci: ['CCI 333','CCI 320','CCI 319'], equipe: [] },
+    { nome: 'CRS', n2: false, cci: [], equipe: ['BA-LR','BA-MC','BA-RE','BA-RE'] }
   ];
   const ASSUNTOS = ['01. FAMILIARIZAÇÃO COM O AERÓDROMO','02. FAMILIARIZAÇÃO COM AS AERONAVES QUE OPERAM COM REGULARIDADE NO AERÓDROMO','03. FAMILIARIZAÇÃO COM O(S) CCI EM OPERAÇÃO NO AERÓDROMO','04. PROCEDIMENTOS DE SEGURANÇA NA EXECUÇÃO DE ATIVIDADES OPERACIONAIS','05. CONDUÇÃO DE VEÍCULOS DE EMERGÊNCIA NA ÁREA OPERACIONAL DO AERÓDROMO','06. SISTEMAS DE COMUNICAÇÃO E ALARME','07. SISTEMAS DE COMBATE A INCÊNDIO','08. EQUIPAMENTOS DE APOIO ÀS OPERAÇÕES DE RESGATE','09. PROCEDIMENTOS DE APLICAÇÃO DE AGENTES EXTINTORES','10. PROCEDIMENTOS DE ASSISTÊNCIA NA EVACUAÇÃO DE AERONAVES','11. REABASTECIMENTO DO CCI COM ÁGUA','12. EMERGÊNCIAS COM ARTIGOS PERIGOSOS','13. PLANO DE EMERGÊNCIA EM AERÓDROMO (PLEM)','14. PLANO CONTRAINCÊNDIO DE AERÓDROMO (PCINC)','15. EQUIPAMENTOS DE PROTEÇÃO','16. PRÁTICA DE TREINAMENTOS DE SOCORRO E URGÊNCIA','17. OPERAÇÕES EM BAIXA VISIBILIDADE, QUANDO APLICÁVEL','18. CONHECIMENTOS BÁSICOS PARA INSPEÇÃO DE CARRO CONTRAINCÊNDIO','19. TEMPO RESPOSTA','20. POSICIONAMENTO PARA INTERVENÇÃO','21. EXERCÍCIO DE MANEABILIDADE','22. EXERCÍCIO DE TP/EPR','23. TESTE DE AGENTES EXTINTORES','24. ATIVIDADE FÍSICA','25. TEMA EXTRA - NÓS E AMARRAÇÕES','26. TEMA EXTRA - RESGATE EM ALTURA','27. TEMA EXTRA - TREINAMENTO EM SEGURANÇA DO TRABALHO','28. TEMA EXTRA - RESGATE EM ESPAÇO CONFINADO','29. TEMA EXTRA - RESGATE EM ESTRUTURAS COLAPSADAS','30. TEMA EXTRA - MANEJO DE FAUNA','31. TEMA EXTRA - ESTUDOS DO RBAC 153, RESOLUÇÃO E IS\'s'];
 
@@ -178,9 +178,11 @@
   function ligaEstados(raiz = document) {
     raiz.querySelectorAll('.estado').forEach(g => {
       const bs = g.querySelectorAll('button');
+      const desc = g.parentElement.querySelector(':scope > .desc-alt');
       bs.forEach((b, i) => b.addEventListener('click', () => {
         bs.forEach(x => x.classList.remove('ativo'));
         b.classList.add('ativo');
+        if (desc) desc.style.display = b.classList.contains('alt') ? '' : 'none';
       }));
     });
   }
@@ -197,8 +199,8 @@
         <div class="medidas">
           <div><label>Combustível %</label><input type="number"></div>
           <div><label>Km</label><input type="number"></div>
-          <div><label>N2</label><input type="number"></div>
-          <div><label>EPR's</label><input></div>
+          ${v.n2 ? '<div><label>N2</label><input type="number"></div>' : ''}
+          <div><label>EPR's</label><div class="estado"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div><textarea class="desc-alt" placeholder="Descreva a alteração" style="display:none"></textarea></div>
         </div>
         <div style="margin-top:10px"><label>Estado</label><div class="estado"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
       </div>`).join('');
@@ -206,12 +208,16 @@
   }
 
   // APOC do cadastro (sesc/cadastro/apoc); sem cadastro, usa a lista inicial
+  let NOMES_APOC = APOC;
+  function preencheSelect(sel) {
+    const atual = sel.value;
+    sel.innerHTML = opcoes(NOMES_APOC);
+    if (atual) { sel.add(new Option(atual, atual)); sel.value = atual; }
+  }
   function montaNomes(lista = APOC) {
-    ['apoc', 'spo', 'fiscal1', 'fiscal2'].forEach(id => {
-      const sel = $(id); const atual = sel.value;
-      sel.innerHTML = opcoes(lista);
-      if (atual) { sel.add(new Option(atual, atual)); sel.value = atual; }
-    });
+    NOMES_APOC = lista;
+    ['apoc', 'spo'].forEach(id => preencheSelect($(id)));
+    document.querySelectorAll('.fiscal').forEach(preencheSelect);
   }
   SESC.ler('sesc/cadastro/apoc', 'sesc-cadastro-apoc').then(v => {
     if (!Array.isArray(v) || !v.length) return;
@@ -243,12 +249,15 @@
     const dados = {
       data: $('data').value, equipe: $('equipe').value,
       efetivo: $('efetivo').value, ramalTwr: $('ramalTwr').value, cabeceira: $('cabeceira').value,
-      hotline: $('hotline').value, apoc: $('apoc').value, spo: $('spo').value,
-      supervisao: $('supervisao').value, pcm: $('pcm').value, fiscal1: $('fiscal1').value, fiscal2: $('fiscal2').value,
+      apoc: $('apoc').value, spo: $('spo').value,
+      supervisao: $('supervisao').value, pcm: $('pcm').value,
+      fiscais: [...document.querySelectorAll('.fiscal')].map(s => s.value),
       ramalSme: $('ramalSme').value, motoristaSme: $('motoristaSme').value, tecEnf: $('tecEnf').value, ramalSci: $('ramalSci').value,
-      hidrometro: $('hidrometro').value, situacaoHidro: $('situacaoHidro').value,
+      hidrometro: $('hidrometro').value,
       mensagem: $('mensagem').value,
-      estados: [...document.querySelectorAll('.estado')].map(valorEstado),
+      estados: Object.fromEntries([...document.querySelectorAll('.estado')].map((g, i) => [g.dataset.chave || 'estado-' + i, valorEstado(g)])),
+      descricoes: [...document.querySelectorAll('.desc-alt')].map(t => t.value),
+      efetivoLista: $('efetivoLista').value,
       assuntos: [...document.querySelectorAll('#assuntos select')].map(s => s.value)
     };
     try { localStorage.setItem(chave(), JSON.stringify(dados)); } catch (e) {}
@@ -269,10 +278,15 @@
   function carregar() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(chave())); } catch (e) {}
-    if (!d) { $('estadoSalvo').textContent = 'Ainda não salvo.'; return; }
-    ['efetivo','ramalTwr','cabeceira','hotline','apoc','spo','supervisao','pcm','fiscal1','fiscal2','ramalSme','motoristaSme','tecEnf','ramalSci','hidrometro','situacaoHidro','mensagem']
+    if (!d) { $('estadoSalvo').textContent = 'Ainda não salvo.'; return null; }
+    ['efetivo','ramalTwr','cabeceira','apoc','spo','supervisao','pcm','ramalSme','motoristaSme','tecEnf','ramalSci','hidrometro','mensagem']
       .forEach(k => { if ($(k) && d[k] !== undefined) $(k).value = d[k]; });
+    if (Array.isArray(d.fiscais)) d.fiscais.forEach((v, i) => {
+      if (i > 0) document.getElementById('addFiscal').click();
+      const sel = document.querySelectorAll('.fiscal')[i]; if (sel) sel.value = v;
+    });
     $('estadoSalvo').textContent = 'Salvo anteriormente.';
+    return d;
   }
 
   // ===== Equipagem preenchida com a escala do dia (Escala Diária) =====
@@ -330,9 +344,56 @@
     });
   }
   let bombeirosCadastro = [];
+  const norm = t => (t || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const nomeBombeiro = id => { const p = bombeirosCadastro.find(x => x.id == id); return p ? p.nomeGuerra : ''; };
+
+  // Escolhe o assunto do PTR-BA que bate com o texto da programação (ou adiciona o texto como está)
+  function escolheAssunto(sel, texto) {
+    const alvo = norm(texto);
+    const achado = ASSUNTOS.find(a => norm(a.replace(/^\d+\.\s*/, '')) === alvo || norm(a).includes(alvo));
+    if (!achado) sel.add(new Option(texto, texto));
+    sel.value = achado || texto;
+  }
+
+  // Efetivo do dia (férias, atestados, trocas e substituições) e PTR-BA da programação do dia
+  async function preencheEfetivoEPtrba(salvo) {
+    const data = $('data').value, equipe = $('equipe').value;
+    if (!data || !equipe) return;
+    const [ajustes, ferias, itens] = await Promise.all([
+      lerDoBanco('sesc/ajustes', 'sesc-ajustes'),
+      lerDoBanco('sesc/ferias', 'sesc-ferias'),
+      lerDoBanco('sesc/programacao-ptrba', 'sesc-ptrba-itens')
+    ]);
+    if (!(salvo && salvo.efetivoLista)) {
+      const linhas = [];
+      (Array.isArray(ferias) ? ferias : []).filter(f => f.equipe === equipe && f.inicio <= data && f.fim >= data).forEach(f => {
+        linhas.push(`${f.tipo === 'atestado' ? 'Atestado' : 'Férias'}: ${f.nome}`);
+        if (f.substituto) linhas.push(`Substituto: ${f.substituto.nome}`);
+        if (f.substitutoDoSubstituto) linhas.push(`Substituto do substituto: ${f.substitutoDoSubstituto.nome}`);
+      });
+      (Array.isArray(ajustes) ? ajustes : []).filter(a => a.data === data && a.equipe === equipe).forEach(a => {
+        linhas.push(`${a.tipo}: ${nomeBombeiro(a.entraId)} no lugar de ${nomeBombeiro(a.saiId)}`);
+      });
+      $('efetivoLista').value = linhas.join('\n');
+    }
+    if (salvo && Array.isArray(salvo.assuntos) && salvo.assuntos.some(Boolean)) {
+      $('assuntos').innerHTML = '';
+      montaAssuntos(salvo.assuntos.length);
+      document.querySelectorAll('#assuntos select').forEach((sel, i) => { if (salvo.assuntos[i]) escolheAssunto(sel, salvo.assuntos[i]); });
+    } else {
+      const dos = (Array.isArray(itens) ? itens : []).filter(i => i.data === data).map(i => i.assunto).filter(Boolean);
+      if (dos.length) {
+        $('assuntos').innerHTML = '';
+        montaAssuntos(dos.length);
+        document.querySelectorAll('#assuntos select').forEach((sel, i) => escolheAssunto(sel, dos[i]));
+      }
+    }
+  }
+
   async function aoMudarDataOuEquipe() {
-    carregar();
+    const salvo = carregar();
     await preencheEscalaDoDia();
+    await preencheEfetivoEPtrba(salvo);
   }
 
   // Inicialização
@@ -344,6 +405,12 @@
   montaAssuntos(1);
   ligaEstados(document);
   $('addAssunto').addEventListener('click', () => montaAssuntos(document.querySelectorAll('#assuntos .assunto').length + 1));
+  $('addFiscal').addEventListener('click', () => {
+    const d = document.createElement('div');
+    d.innerHTML = `<label>Fiscal</label><select class="lista-nomes fiscal">${opcoes(NOMES_APOC)}</select>`;
+    $('gridPessoas').appendChild(d);
+  });
+  $('supervisao').addEventListener('input', () => { $('pcm').value = $('supervisao').value; });
   $('buscar').addEventListener('click', () => { $('statusMsg').textContent = 'Equipagem, férias, extras e trocas atualizadas pela escala.'; });
   $('salvar').addEventListener('click', salvar);
   $('copiar').addEventListener('click', copiar);
