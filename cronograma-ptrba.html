@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronograma PTR-BA - SESCINC</title>
+<style>
+  :root { --bg:#0c1117; --painel:#151c26; --field:#0c1219; --borda:#243040; --texto:#e7edf5; --sec:#8d99a8; --acento:#3b82f6; --acento2:#8fb8ff; --ok:#3fb950; --erro:#f85149; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--texto); font-size:.9rem; }
+  main { padding:20px 22px 30px; max-width:1100px; }
+  h1 { font-size:1.2rem; margin:0 0 4px; }
+  .sub { color:var(--sec); font-size:.8rem; margin:0 0 16px; }
+  .bloco { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .bloco h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--acento2); margin:0 0 12px; }
+  .linha { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+  label { display:block; font-size:.7rem; color:var(--sec); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+  input, select { background:var(--field); color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font:inherit; }
+  button { font:inherit; border:1px solid var(--acento); background:var(--acento); color:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--borda); }
+  th { color:var(--sec); font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; }
+  .vazio { color:var(--sec); margin:0; }
+  #anexo { color:var(--sec); font-size:.82rem; margin-top:10px; }
+  #status { margin-top:10px; min-height:1.2em; font-size:.82rem; }
+  #status.ok { color:var(--ok); }
+  #status.erro { color:var(--erro); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cronograma PTR-BA</h1>
+  <p class="sub">Anexe o cronograma do ano. Ao aplicar um mês, os assuntos vão para a programação do PTR-BA e aparecem pré-preenchidos no Início de plantão e no LRO.</p>
+
+  <div class="bloco">
+    <h2>1. Anexar cronograma do ano</h2>
+    <div class="linha">
+      <div><label for="ano">Ano</label><input id="ano" type="number" min="2000" max="2100" style="width:110px"></div>
+      <div><label for="arquivo">Arquivo CSV (Data;Assunto)</label><input id="arquivo" type="file" accept=".csv,text/csv,text/plain"></div>
+      <div><button type="button" id="salvarAno">Salvar cronograma do ano</button></div>
+    </div>
+    <p class="sub" style="margin:10px 0 0">Uma linha por item: data (dd/mm/aaaa ou aaaa-mm-dd), ponto e vírgula e o assunto. A linha de cabeçalho é opcional.</p>
+    <div id="anexo"></div>
+  </div>
+
+  <div class="bloco">
+    <h2>2. Aplicar um mês à programação</h2>
+    <div class="linha">
+      <div><label for="mes">Mês</label><select id="mes"></select></div>
+      <div><button type="button" id="aplicar">Aplicar mês ao PTR-BA</button></div>
+    </div>
+    <div id="lista" style="margin-top:12px"></div>
+    <div id="status"></div>
+  </div>
+</main>
+
+<script src="banco-sesc.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const chaveAno = a => `sesc/cronograma-ptrba/${a}`;
+  const CHAVE_ITENS = 'sesc/programacao-ptrba';
+  const LOCAL_ITENS = 'sesc-ptrba-itens';
+  const esc = t => (t == null ? '' : String(t)).replace(/[&<>"]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[ch]));
+  const semAcento = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+  function status(msg, tipo) { $('status').className = tipo || ''; $('status').textContent = msg; }
+  const anoEscolhido = () => Number($('ano').value) || new Date().getFullYear();
+
+  // Aceita dd/mm/aaaa ou aaaa-mm-dd e devolve aaaa-mm-dd
+  function dataISO(t) {
+    const s = (t || '').trim();
+    let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    return null;
+  }
+
+  // Lê o CSV: data;assunto por linha
+  function leCSV(texto) {
+    const itens = [];
+    let ignoradas = 0;
+    texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach((linha, i) => {
+      const sep = linha.includes(';') ? ';' : ',';
+      const partes = linha.split(sep);
+      if (i === 0 && semAcento(partes[0]).startsWith('data')) return; // cabeçalho
+      const data = dataISO(partes[0]);
+      const assunto = partes.slice(1).join(sep).trim().replace(/^"|"$/g, '');
+      if (!data || !assunto) { ignoradas++; return; }
+      itens.push({ data, assunto });
+    });
+    return { itens, ignoradas };
+  }
+
+  async function carregaAno() {
+    const a = anoEscolhido();
+    const c = await SESC.ler(chaveAno(a), 'sesc-cronograma-ptrba-' + a);
+    $('anexo').textContent = c && Array.isArray(c.linhas)
+      ? `Cronograma ${a} anexado: ${c.nome || 'arquivo'} · ${c.linhas.length} itens · salvo em ${new Date(c.enviadoEm).toLocaleString('pt-BR')}`
+      : `Nenhum cronograma de ${a} anexado.`;
+    return c;
+  }
+
+  async function mostraMes() {
+    const a = anoEscolhido(), m = String($('mes').value).padStart(2, '0');
+    const c = await carregaAno();
+    const linhas = c && Array.isArray(c.linhas) ? c.linhas : [];
+    const rows = linhas.filter(r => r.data.startsWith(`${a}-${m}-`)).sort((x, y) => x.data.localeCompare(y.data));
+    if (!rows.length) {
+      $('lista').innerHTML = '<p class="vazio">Nenhum item deste mês no cronograma anexado.</p>';
+      return rows;
+    }
+    $('lista').innerHTML = `<table>
+      <thead><tr><th>Data</th><th>Assunto</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${r.data.split('-').reverse().join('/')}</td><td>${esc(r.assunto)}</td></tr>`).join('')}</tbody>
+    </table><p class="vazio" style="margin-top:8px">${rows.length} itens neste mês.</p>`;
+    return rows;
+  }
+
+  $('salvarAno').addEventListener('click', async () => {
+    const a = anoEscolhido();
+    const f = $('arquivo').files[0];
+    if (!f) return status('Escolha o arquivo CSV do cronograma.', 'erro');
+    const { itens, ignoradas } = leCSV(await f.text());
+    if (!itens.length) return status('Nenhum item válido no arquivo. Confira o formato.', 'erro');
+    const registro = { ano: a, nome: f.name, enviadoEm: new Date().toISOString(), linhas: itens };
+    await SESC.gravar(chaveAno(a), registro, 'sesc-cronograma-ptrba-' + a);
+    await mostraMes();
+    status(`Cronograma de ${a} salvo: ${itens.length} itens.` + (ignoradas ? ` ${ignoradas} linha(s) ignorada(s).` : ''), 'ok');
+  });
+
+  $('aplicar').addEventListener('click', async () => {
+    const a = anoEscolhido(), m = String($('mes').value).padStart(2, '0');
+    const rows = await mostraMes();
+    if (!rows.length) return status('Não há itens deste mês para aplicar.', 'erro');
+    const atuais = (await SESC.ler(CHAVE_ITENS, LOCAL_ITENS)) || [];
+    const prefixoObs = `Cronograma PTR-BA ${a}`;
+    // Troca só os itens deste mês que vieram de cronograma; treinamentos lançados à mão são mantidos
+    const mantidos = (Array.isArray(atuais) ? atuais : []).filter(it => !((it.data || '').startsWith(`${a}-${m}-`) && (it.obs || '').startsWith(prefixoObs)));
+    const novos = rows.map((r, i) => ({ id: `cron-${r.data}-${i + 1}`, data: r.data, assunto: r.assunto, ministranteId: null, obs: prefixoObs }));
+    await SESC.gravar(CHAVE_ITENS, mantidos.concat(novos), LOCAL_ITENS);
+    status(`${novos.length} itens de ${MESES[Number(m) - 1]} aplicados à programação do PTR-BA.`, 'ok');
+  });
+
+  // Inicialização
+  $('ano').value = new Date().getFullYear();
+  $('mes').innerHTML = MESES.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+  $('mes').value = new Date().getMonth() + 1;
+  $('ano').addEventListener('change', () => mostraMes());
+  $('mes').addEventListener('change', () => mostraMes());
+  mostraMes();
+</script>
+</body>
+</html>
