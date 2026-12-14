@@ -105,11 +105,11 @@
       <div class="bloco">
         <h2>SME e SCI</h2>
         <div class="grid">
-          <div><label>Ramal do SME</label><input id="ramalSme"></div>
+          <div><label>Ramal do SME</label><input id="ramalSme" value="9620"></div>
           <div><label>Motorista do SME</label><input id="motoristaSme"></div>
           <div><label>Técnico de enfermagem</label><input id="tecEnf"></div>
           <div><label>Testes de ramal e rádio (SME)</label><div class="estado" data-chave="sme"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
-          <div><label>Ramal do SCI</label><input id="ramalSci"></div>
+          <div><label>Ramal do SCI</label><input id="ramalSci" value="9206"></div>
         </div>
       </div>
 
@@ -295,7 +295,7 @@
     (d.descricoes || []).forEach((txt, i) => { const t = document.querySelectorAll('.desc-alt')[i]; if (t) t.value = txt; });
     if (d.efetivoLista !== undefined && $('efetivoLista')) $('efetivoLista').value = d.efetivoLista;
     ['efetivo','ramalTwr','cabeceira','apoc','spo','supervisao','pcm','ramalSme','motoristaSme','tecEnf','ramalSci','hidrometro','mensagem']
-      .forEach(k => { if ($(k) && d[k] !== undefined) $(k).value = d[k]; });
+      .forEach(k => { if ($(k) && d[k]) $(k).value = d[k]; });
     if (Array.isArray(d.fiscais)) d.fiscais.forEach((v, i) => {
       if (i > 0) document.getElementById('addFiscal').click();
       const sel = document.querySelectorAll('.fiscal')[i]; if (sel) sel.value = v;
