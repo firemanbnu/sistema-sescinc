@@ -112,6 +112,7 @@
   </div>
 </main>
 
+<script src="banco-sesc.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -249,9 +250,8 @@ ${d.despedida}`;
   }
 
   // Carrega o que já foi salvo para a data e equipe escolhidas
-  function carregar() {
-    let d = null;
-    try { d = JSON.parse(localStorage.getItem(chave())); } catch (e) {}
+  async function carregar() {
+    const d = await SESC.ler(chave(), chave());
     limpaCampos();
     if (!d) { $('estadoSalvo').textContent = 'Ainda não salvo. Hidrômetro veio do início de plantão.'; atualizaRelatorio(); return; }
     $('hidrometro').value = d.hidrometro || '';
@@ -294,6 +294,7 @@ ${d.despedida}`;
   $('copiar').addEventListener('click', copiar);
   $('data').addEventListener('change', carregar);
   $('equipe').addEventListener('change', carregar);
+  carregar();
   atualizaRelatorio();
 </script>
 </body>

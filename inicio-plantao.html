@@ -275,10 +275,25 @@
   }
 
   // Ao abrir, carrega o que já foi salvo para a data e equipe escolhidas
-  function carregar() {
-    let d = null;
-    try { d = JSON.parse(localStorage.getItem(chave())); } catch (e) {}
+  async function carregar() {
+    const d = await SESC.ler(chave(), chave());
     if (!d) { $('estadoSalvo').textContent = 'Ainda não salvo.'; return null; }
+    // Estados OK / COM ALTERAÇÃO e descrições
+    const estados = [...document.querySelectorAll('.estado')];
+    estados.forEach((g, i) => {
+      const k = g.dataset.chave || 'estado-' + i;
+      const valor = d.estados && d.estados[k];
+      if (!valor) return;
+      g.querySelectorAll('button').forEach(b => {
+        const ativo = b.textContent === valor;
+        b.classList.toggle('ativo', ativo);
+        if (b.classList.contains('alt') && g.parentElement.querySelector(':scope > .desc-alt')) {
+          g.parentElement.querySelector(':scope > .desc-alt').style.display = ativo ? '' : 'none';
+        }
+      });
+    });
+    (d.descricoes || []).forEach((txt, i) => { const t = document.querySelectorAll('.desc-alt')[i]; if (t) t.value = txt; });
+    if (d.efetivoLista !== undefined && $('efetivoLista')) $('efetivoLista').value = d.efetivoLista;
     ['efetivo','ramalTwr','cabeceira','apoc','spo','supervisao','pcm','ramalSme','motoristaSme','tecEnf','ramalSci','hidrometro','mensagem']
       .forEach(k => { if ($(k) && d[k] !== undefined) $(k).value = d[k]; });
     if (Array.isArray(d.fiscais)) d.fiscais.forEach((v, i) => {
@@ -391,7 +406,7 @@
   }
 
   async function aoMudarDataOuEquipe() {
-    const salvo = carregar();
+    const salvo = await carregar();
     await preencheEscalaDoDia();
     await preencheEfetivoEPtrba(salvo);
   }
