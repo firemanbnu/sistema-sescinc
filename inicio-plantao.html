@@ -31,6 +31,14 @@
   .linha-flex > div { flex: 0 0 auto; }
   .linha-flex input, .linha-flex select { width: 150px; }
   .linha-flex .estado button { padding: 6px 8px; font-size: .74rem; white-space: nowrap; }
+  .linha-flex.torre { flex-wrap: nowrap; gap: 8px 10px; }
+  .linha-flex.instal { flex-wrap: nowrap; justify-content: space-between; gap: 10px; }
+  .linha-flex.instal > div { flex: 1 1 0; min-width: 0; }
+  .linha-flex.instal input { width: 100%; }
+  .linha-flex.instal .estado { width: 100%; }
+  .linha-flex.instal .estado button { flex: 1; }
+  .linha-flex.torre .estado button { padding: 6px 6px; font-size: .7rem; }
+  .linha-flex.torre label { white-space: nowrap; }
   .grid.instal input, .grid.instal select { width: 100%; }
   .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
   @media (max-width: 1000px) { .grid, .grid2, .grid.instal { grid-template-columns: 1fr; } }
@@ -95,12 +103,12 @@
     <div>
       <div class="bloco">
         <h2>Torre e operações</h2>
-        <div class="linha-flex">
-          <div><label>Efetivo (bombeiros)</label><input type="number" id="efetivo" value="10" style="width:80px"></div>
+        <div class="linha-flex torre">
+          <div><label>Efetivo</label><input type="number" id="efetivo" value="10" style="width:60px"></div>
           <div><label>TWR</label><div class="estado" data-chave="twr"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
-          <div><label>Ramal da TWR</label><input id="ramalTwr" value="9247 / 9248" style="width:120px"></div>
+          <div><label>Ramal da TWR</label><input id="ramalTwr" value="9247 / 9248" style="width:105px"></div>
           <div><label>Testes de rádio e hotline</label><div class="estado" data-chave="radioHotline"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
-          <div><label>Cabeceira</label><select id="cabeceira" style="width:95px"><option>Selecione</option><option>08</option><option>26</option></select></div>
+          <div><label>Cabeceira</label><select id="cabeceira" style="width:85px"><option>Selecione</option><option>08</option><option>26</option></select></div>
           <div><label>Ramal de hotline e rádio operacional</label><div class="estado" data-chave="hotlineRadio"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
         </div>
         <div class="grid" id="gridPessoas" style="margin-top:12px">
@@ -131,7 +139,7 @@
 
       <div class="bloco">
         <h2>Instalações</h2>
-        <div class="linha-flex">
+        <div class="linha-flex instal">
           <div><label>Caixa d'água interna</label><div class="estado" data-chave="caixaInterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
           <div><label>Caixa d'água externa</label><div class="estado" data-chave="caixaExterna"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
           <div><label>Situação do hidrômetro</label><div class="estado" data-chave="situacaoHidro"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div><textarea class="desc-alt" placeholder="Descreva a alteração" style="display:none"></textarea></div>
