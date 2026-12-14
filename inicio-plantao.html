@@ -167,7 +167,7 @@
     { nome: 'FAÍSCA 02', n2: true, cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-CE','BA-MC','BA-2'] },
     { nome: 'FAÍSCA 03', n2: true, cci: ['CCI 333','CCI 320','CCI 319'], equipe: ['BA-MC','BA-2','BA-2'] },
     { nome: 'FAÍSCA RT', n2: true, cci: ['CCI 333','CCI 320','CCI 319'], equipe: [] },
-    { nome: 'CRS', n2: false, cci: [], equipe: ['BA-LR','BA-MC','BA-RE','BA-RE'] }
+    { nome: 'CRS', n2: false, tac: true, cci: [], equipe: ['BA-LR','BA-MC','BA-RE','BA-RE'] }
   ];
   const ASSUNTOS = ['01. FAMILIARIZAÇÃO COM O AERÓDROMO','02. FAMILIARIZAÇÃO COM AS AERONAVES QUE OPERAM COM REGULARIDADE NO AERÓDROMO','03. FAMILIARIZAÇÃO COM O(S) CCI EM OPERAÇÃO NO AERÓDROMO','04. PROCEDIMENTOS DE SEGURANÇA NA EXECUÇÃO DE ATIVIDADES OPERACIONAIS','05. CONDUÇÃO DE VEÍCULOS DE EMERGÊNCIA NA ÁREA OPERACIONAL DO AERÓDROMO','06. SISTEMAS DE COMUNICAÇÃO E ALARME','07. SISTEMAS DE COMBATE A INCÊNDIO','08. EQUIPAMENTOS DE APOIO ÀS OPERAÇÕES DE RESGATE','09. PROCEDIMENTOS DE APLICAÇÃO DE AGENTES EXTINTORES','10. PROCEDIMENTOS DE ASSISTÊNCIA NA EVACUAÇÃO DE AERONAVES','11. REABASTECIMENTO DO CCI COM ÁGUA','12. EMERGÊNCIAS COM ARTIGOS PERIGOSOS','13. PLANO DE EMERGÊNCIA EM AERÓDROMO (PLEM)','14. PLANO CONTRAINCÊNDIO DE AERÓDROMO (PCINC)','15. EQUIPAMENTOS DE PROTEÇÃO','16. PRÁTICA DE TREINAMENTOS DE SOCORRO E URGÊNCIA','17. OPERAÇÕES EM BAIXA VISIBILIDADE, QUANDO APLICÁVEL','18. CONHECIMENTOS BÁSICOS PARA INSPEÇÃO DE CARRO CONTRAINCÊNDIO','19. TEMPO RESPOSTA','20. POSICIONAMENTO PARA INTERVENÇÃO','21. EXERCÍCIO DE MANEABILIDADE','22. EXERCÍCIO DE TP/EPR','23. TESTE DE AGENTES EXTINTORES','24. ATIVIDADE FÍSICA','25. TEMA EXTRA - NÓS E AMARRAÇÕES','26. TEMA EXTRA - RESGATE EM ALTURA','27. TEMA EXTRA - TREINAMENTO EM SEGURANÇA DO TRABALHO','28. TEMA EXTRA - RESGATE EM ESPAÇO CONFINADO','29. TEMA EXTRA - RESGATE EM ESTRUTURAS COLAPSADAS','30. TEMA EXTRA - MANEJO DE FAUNA','31. TEMA EXTRA - ESTUDOS DO RBAC 153, RESOLUÇÃO E IS\'s'];
 
@@ -200,9 +200,9 @@
           <div><label>Combustível %</label><input type="number"></div>
           <div><label>Km</label><input type="number"></div>
           ${v.n2 ? '<div><label>N2</label><input type="number"></div>' : ''}
+          ${v.tac ? '<div><label>TAC</label><input type="number"></div>' : ''}
           <div><label>EPR's</label><div class="estado"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div><textarea class="desc-alt" placeholder="Descreva a alteração" style="display:none"></textarea></div>
         </div>
-        <div style="margin-top:10px"><label>Estado</label><div class="estado"><button type="button" class="ok ativo">OK</button><button type="button" class="alt">COM ALTERAÇÃO</button></div></div>
       </div>`).join('');
     ligaEstados($('viaturas'));
   }
@@ -294,7 +294,7 @@
     });
     (d.descricoes || []).forEach((txt, i) => { const t = document.querySelectorAll('.desc-alt')[i]; if (t) t.value = txt; });
     if (d.efetivoLista !== undefined && $('efetivoLista')) $('efetivoLista').value = d.efetivoLista;
-    ['efetivo','ramalTwr','cabeceira','apoc','spo','supervisao','pcm','ramalSme','motoristaSme','tecEnf','ramalSci','hidrometro','mensagem']
+    ['efetivo','ramalTwr','cabeceira','apoc','spo','supervisao','pcm','ramalSme','motoristaSme','tecEnf','ramalSci','hidrometro']
       .forEach(k => { if ($(k) && d[k]) $(k).value = d[k]; });
     if (Array.isArray(d.fiscais)) d.fiscais.forEach((v, i) => {
       if (i > 0) document.getElementById('addFiscal').click();
@@ -382,7 +382,10 @@
     if (!(salvo && salvo.efetivoLista)) {
       const linhas = [];
       (Array.isArray(ferias) ? ferias : []).filter(f => f.equipe === equipe && f.inicio <= data && f.fim >= data).forEach(f => {
-        linhas.push(`${f.tipo === 'atestado' ? 'Atestado' : 'Férias'}: ${f.nome}`);
+        const p = bombeirosCadastro.find(x => x.id == f.bombeiroId);
+        const sigla = p ? (p.cargo || '').split('|')[0] : '';
+        const guerra = p ? p.nomeGuerra : f.nome;
+        linhas.push(`${f.tipo === 'atestado' ? 'Atestado' : 'Férias'}: ${sigla ? sigla + ' ' : ''}${guerra}`);
         if (f.substituto) linhas.push(`Substituto: ${f.substituto.nome}`);
         if (f.substitutoDoSubstituto) linhas.push(`Substituto do substituto: ${f.substitutoDoSubstituto.nome}`);
       });
@@ -409,7 +412,76 @@
     const salvo = await carregar();
     await preencheEscalaDoDia();
     await preencheEfetivoEPtrba(salvo);
+    atualizaMensagem();
   }
+
+  // ===== Mensagem do dia: montada a partir do que está preenchido à esquerda =====
+  function textoEstado(g) {
+    if (!g) return 'OK';
+    const a = g.querySelector('button.ativo');
+    if (!a || !a.classList.contains('alt')) return 'OK';
+    const d = g.parentElement.querySelector(':scope > .desc-alt');
+    return 'COM ALTERAÇÃO' + (d && d.value.trim() ? ' - ' + d.value.trim() : '');
+  }
+  const estadoDe = chave => textoEstado(document.querySelector(`.estado[data-chave="${chave}"]`));
+
+  function geraMensagem() {
+    const v = id => ($(id) ? $(id).value.trim() : '');
+    const L = [];
+    const [ano, mes, dia] = (v('data') || '').split('-');
+    L.push('Aeroporto de Navegantes', dia ? `${dia}/${mes}/${ano}🛬` : '🛬', '', `Equipe ${v('equipe').toUpperCase()}`, '');
+    L.push(`Efetivo: ${v('efetivo')} bombeiros`, `TWR: ${estadoDe('twr')}`, `Ramal: ${v('ramalTwr')}`, '');
+    L.push(`Testes de rádio e hotline : ${estadoDe('radioHotline')}`, '');
+    L.push(`APOC: ${v('apoc')}`, '', `SPO: ${v('spo')}`, '', `Supervisão: ${v('supervisao')}`, '', `PCM: ${v('pcm')}`, '');
+    const fiscais = [...document.querySelectorAll('.fiscal')].map(s => s.value).filter(Boolean);
+    fiscais.forEach(f => L.push(`Fiscal: ${f}`));
+    L.push('', `Cabeceira: ${v('cabeceira')}`, '', `Testes de hotline e rádio operacional : ${estadoDe('hotlineRadio')}`, '');
+    L.push('SME🚑', `Ramal : ${v('ramalSme')}`, '', `Motorista : ${v('motoristaSme')}`, `Tec de enfermagem : ${v('tecEnf')}`, '', `Testes de ramal e rádio : ${estadoDe('sme')}`, '');
+    L.push('SCI⛑️', `Ramal : ${v('ramalSci')}`, '');
+
+    // Viaturas: cabeçalho com o CCI, equipagem, combustível, km, N2 ou TAC e EPR's
+    VIATURAS.forEach((vt, i) => {
+      const card = document.querySelector(`.viatura[data-v="${i}"]`);
+      if (!card) return;
+      const cciSel = card.querySelector('.cci select');
+      const cci = cciSel && cciSel.value ? cciSel.value.replace('CCI ', '') : '';
+      L.push(`${vt.n2 ? '🚒' : '⛑️'} ${vt.nome}${cci ? ' - ' + cci : ''}`, '');
+      const equipagem = [...card.querySelectorAll('.equipagem select')];
+      equipagem.forEach(s => L.push(`${s.dataset.f} : ${s.value}`));
+      if (equipagem.length) L.push('');
+      card.querySelectorAll('.medidas > div').forEach(d => {
+        const rotulo = d.querySelector('label') ? d.querySelector('label').textContent.trim() : '';
+        const campo = d.querySelector('input');
+        if (campo && rotulo.startsWith('Combustível')) L.push(`${campo.value}%⛽`);
+        else if (campo) L.push(`${rotulo} : ${campo.value}`);
+        else if (rotulo.startsWith('EPR')) L.push(`EPR's : ${textoEstado(d.querySelector('.estado'))}`);
+      });
+      L.push('');
+    });
+
+    // Instalações
+    L.push('🪣Caixas d’água :', `Interno - ${estadoDe('caixaInterna')}`, `Externo - ${estadoDe('caixaExterna')}`, '');
+    const hid = v('hidrometro');
+    if (hid !== '') L.push(`⏱️ Hidrômetro do Reúso : ${hid.padStart(4, '0')}m³`);
+    const sitHid = estadoDe('situacaoHidro');
+    if (sitHid !== 'OK') L.push(`Situação do hidrômetro : ${sitHid}`);
+    L.push('');
+
+    // Efetivo do dia (lista do campo Efetivo, inclusive o que foi ajustado)
+    const linhasEf = $('efetivoLista').value.split('\n').map(x => x.trim()).filter(Boolean);
+    const pega = rotulo => linhasEf.filter(l => norm(l).startsWith(norm(rotulo + ':'))).map(l => l.slice(l.indexOf(':') + 1).trim());
+    const ferias = pega('Férias'), atestados = pega('Atestado'), trocas = pega('Troca de serviço'), extras = pega('Substituição');
+    L.push(`👥 FÉRIAS: ${ferias.join(', ') || 'Não houve.'}`);
+    if (atestados.length) L.push(`ATESTADO: ${atestados.join(', ')}`);
+    L.push(`TROCAS: ${trocas.join(', ') || 'Não houve.'}`, `EXTRAS: ${extras.join(', ') || 'Não houve.'}`, '');
+
+    // PTR-BA: assuntos escolhidos
+    L.push('📗PTR-BA', '');
+    document.querySelectorAll('#assuntos select').forEach(s => { if (s.value) L.push(`* ${s.value}`, ''); });
+    return L.join('\n').trimEnd();
+  }
+
+  function atualizaMensagem() { $('mensagem').value = geraMensagem(); }
 
   // Inicialização
   const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -431,6 +503,10 @@
   $('copiar').addEventListener('click', copiar);
   $('data').addEventListener('change', aoMudarDataOuEquipe);
   $('equipe').addEventListener('change', aoMudarDataOuEquipe);
+  // A mensagem acompanha o formulário; não sobrescreve quando o próprio campo de mensagem é editado
+  document.addEventListener('input', e => { if (e.target.id !== 'mensagem') atualizaMensagem(); });
+  document.addEventListener('change', e => { if (e.target.id !== 'mensagem') atualizaMensagem(); });
+  document.addEventListener('click', e => { if (e.target.closest('.estado, #addFiscal, #addAssunto')) setTimeout(atualizaMensagem, 0); });
   aoMudarDataOuEquipe();
 </script>
 </body>
